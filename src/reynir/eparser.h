@@ -208,6 +208,9 @@ public:
    // The pool of blocks of BLOCK_SIZE bytes that all parsers share
    static BlockPool& shared(void);
 
+   // Print the lines of the allocation report that are about that pool
+   static void reportAllocs(void);
+
 };
 
 
@@ -244,7 +247,7 @@ class Nonterminal {
 
    // A Nonterminal has an associated list of owned Productions
 
-   friend class AllocReporter;
+   friend class Grammar;   // Reports on the allocation counter
 
 private:
 
@@ -300,7 +303,7 @@ class Production {
    // lookahead filters of the production: one for each position
    // of the dot, including the one at the end.
 
-   friend class AllocReporter;
+   friend class Grammar;   // Reports on the allocation counter
 
 private:
 
@@ -363,8 +366,6 @@ class Grammar {
    // A Grammar is a collection of Nonterminals
    // with their Productions.
 
-   friend class AllocReporter;
-
 private:
 
    // Note: the layout of the following three members is known to
@@ -422,6 +423,10 @@ public:
    Nonterminal* operator[] (INT iIndex) const;
 
    const WCHAR* nameOfNt(INT iNt) const;
+
+   // Print the lines of the allocation report (see
+   // printAllocationReport()) that are about grammars
+   static void reportAllocs(void);
 
 };
 
@@ -481,7 +486,6 @@ class Node {
    // a Forest, which owns their storage: they are not deleted
    // individually, but all at once when the Forest is deleted.
 
-   friend class AllocReporter;
    friend class Reducer;
 
 private:
@@ -532,6 +536,9 @@ public:
 
    // Delete the forest that a node belongs to
    static void destroyForest(Node*);
+
+   // Print the line of the allocation report that is about nodes
+   static void reportAllocs(void);
 
 };
 
@@ -881,7 +888,6 @@ class Parser {
 
    // Earley-Scott parser for a given Grammar
 
-   friend class AllocReporter;
    friend class Column;
 
 private:
@@ -1010,9 +1016,17 @@ public:
       UINT nTokens, const UINT pnToklist[] = NULL,
       BYTE* const* ppCaches = NULL, const BYTE* const* ppTokenRecs = NULL);
 
+   // Print the lines of the allocation report that are about the
+   // working memory of parses, and about matching
+   static void reportAllocs(void);
+
 };
 
-// Print a report on memory allocation
+// Print a report on memory allocation: for each kind of object, the
+// number that is allocated now and the number that has ever been (or,
+// where only one number is given, how often something has been done).
+// A debugging aid, to diagnose memory leaks; each module prints the
+// lines that are about its own objects.
 extern "C" void printAllocationReport(void);
 
 // Parse a token stream

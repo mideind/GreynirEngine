@@ -149,36 +149,25 @@ BlockPool& BlockPool::shared(void)
 }
 
 
-// Local implementation classes
-
-
-class AllocReporter {
-
-   // A debugging aid to diagnose and report memory leaks
-
-private:
-protected:
-public:
-
-   AllocReporter(void);
-   ~AllocReporter(void);
-
-   void report(void) const;
-
-};
-
-void printAllocationReport(void)
+void BlockPool::reportAllocs(void)
 {
-   AllocReporter reporter;
-   reporter.report();
+   // The blocks of the shared pool: those that it holds (free or in
+   // use) and that it has ever obtained from the heap; and those that
+   // are free
+   BlockPool& pool = BlockPool::shared();
+   printf("Pooled blocks   : %6d %8d\n", pool.numHeld(), pool.numObtained());
+   printf("Free blocks     : %6s %8d\n", "", pool.numFree());
 }
+
+
+// Local implementation classes
 
 
 class State {
 
    // Parser state, contained within a Column
 
-friend class AllocReporter;
+friend class Parser;    // Reports on the allocation counter
 
 private:
 
@@ -350,7 +339,7 @@ class Column {
    // that is done by the parser (see StateSet) for the kinds of states
    // that can occur more than once.
 
-friend class AllocReporter;
+friend class Parser;    // Reports on the allocation counters
 
 private:
 
@@ -605,7 +594,7 @@ class HNode {
    // corresponding to a completed nullable
    // production of the associated nonterminal
 
-friend class AllocReporter;
+friend class Parser;    // Reports on the allocation counters
 
 private:
 
@@ -654,7 +643,7 @@ class NodeDict {
    // Earley column) in time proportional to the number of entries,
    // not to the number of hash bins.
 
-friend class AllocReporter;
+friend class Parser;    // Reports on the allocation counters
 
 private:
 
@@ -1661,6 +1650,13 @@ const WCHAR* Grammar::nameOfNt(INT iNt) const
    return pnt ? pnt->getName() : L"[None]";
 }
 
+void Grammar::reportAllocs(void)
+{
+   printf("Nonterminals    : %6d %8d\n", Nonterminal::ac.getBalance(), Nonterminal::ac.numAllocs());
+   printf("Productions     : %6d %8d\n", Production::ac.getBalance(), Production::ac.numAllocs());
+   printf("Grammars        : %6d %8d\n", Grammar::ac.getBalance(), Grammar::ac.numAllocs());
+}
+
 
 AllocCounter Node::ac;
 
@@ -1769,6 +1765,11 @@ UINT Node::numCombinations(Node* pNode)
       p = p->pNext;
    }
    return nComb == 0 ? 1 : nComb;
+}
+
+void Node::reportAllocs(void)
+{
+   printf("Nodes           : %6d %8d\n", Node::ac.getBalance(), Node::ac.numAllocs());
 }
 
 
@@ -2797,43 +2798,33 @@ void Parser::setReducerTables(const ReducerTables* prt)
 }
 
 
-AllocReporter::AllocReporter(void)
+void Parser::reportAllocs(void)
 {
-}
-
-AllocReporter::~AllocReporter(void)
-{
-}
-
-void AllocReporter::report(void) const
-{
-   printf("\nMemory allocation status\n");
-   printf("------------------------\n");
-   printf("Nonterminals    : %6d %8d\n", Nonterminal::ac.getBalance(), Nonterminal::ac.numAllocs());
-   printf("Productions     : %6d %8d\n", Production::ac.getBalance(), Production::ac.numAllocs());
-   printf("Grammars        : %6d %8d\n", Grammar::ac.getBalance(), Grammar::ac.numAllocs());
-   printf("Nodes           : %6d %8d\n", Node::ac.getBalance(), Node::ac.numAllocs());
    printf("States          : %6d %8d\n", State::ac.getBalance(), State::ac.numAllocs());
    printf("...discarded    : %6s %8d\n", "", nDiscardedStates.load(std::memory_order_relaxed));
    printf("StateChunks     : %6d %8d\n", acChunks.getBalance(), acChunks.numAllocs());
-   // The blocks of the shared pool: those that it holds (free or in
-   // use) and that it has ever obtained from the heap; and those that
-   // are free
-   BlockPool& pool = BlockPool::shared();
-   printf("Pooled blocks   : %6d %8d\n", pool.numHeld(), pool.numObtained());
-   printf("Free blocks     : %6s %8d\n", "", pool.numFree());
    printf("Columns         : %6d %8d\n", Column::ac.getBalance(), Column::ac.numAllocs());
    printf("HNodes          : %6d %8d\n", HNode::ac.getBalance(), HNode::ac.numAllocs());
    printf("NodeDict lookups: %6s %8d\n", "", NodeDict::acLookups.numAllocs());
    printf("Matching calls  : %6s %8d\n", "", Column::acMatches.numAllocs());
    printf("...thereof native: %5s %8d\n", "", Column::acNativeMatches.numAllocs());
    printf("MatchingTables  : %6d %8d\n", acMatchingTables.getBalance(), acMatchingTables.numAllocs());
-   fflush(stdout); // !!! Debugging
 }
 
 
 // The functions below are declared extern "C" for external invocation
 // of the parser (e.g. from CFFI)
+
+void printAllocationReport(void)
+{
+   printf("\nMemory allocation status\n");
+   printf("------------------------\n");
+   Grammar::reportAllocs();
+   Node::reportAllocs();
+   Parser::reportAllocs();
+   BlockPool::reportAllocs();
+   fflush(stdout);
+}
 
 // Token-terminal matching function
 BOOL defaultMatcher(UINT nHandle, UINT nToken, UINT nTerminal)
