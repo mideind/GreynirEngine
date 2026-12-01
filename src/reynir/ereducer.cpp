@@ -58,7 +58,7 @@
    take that preposition?) are callbacks into Python, as are the
    heuristics that score the token/terminal matches. Everything that
    depends on the grammar alone arrives as tables (see ReducerTables
-   in eparser.h).
+   in ereducer.h).
 
 */
 
@@ -1368,7 +1368,7 @@ BOOL Reducer::run(Reduction* pRed, const INT* pnScores, UINT nHandle)
    RNode* pRoot = pRed->pRoot;
    if (pnScores) {
       // Score the forest and reduce it
-      this->m_prt = this->m_pParser->getReducerTables();
+      this->m_prt = this->m_pParser->getReducerSetup().get();
       if (!this->m_prt)
          return false;
       this->m_pnScores = pnScores;
@@ -1410,6 +1410,55 @@ BOOL Reducer::finish(Reduction* pRed, const INT* pnScores, UINT nHandle)
       return false;
    Reducer reducer(pRed->pParser, pRed->pForest);
    return reducer.run(pRed, pnScores, nHandle);
+}
+
+
+// The tables that the reducer works with
+
+ReducerSetup::ReducerSetup(void)
+{
+   memset(&this->m_rt, 0, sizeof(ReducerTables));
+}
+
+ReducerSetup::~ReducerSetup(void)
+{
+   this->set(NULL, NULL);
+}
+
+void ReducerSetup::set(const ReducerTables* prt, const Grammar* pGrammar)
+{
+   // Install (or remove, if prt is NULL) the tables of the reducer
+   delete [] this->m_rt.pnNtFlags;
+   delete [] this->m_rt.pnNtScores;
+   delete [] this->m_rt.pbTermFlags;
+   memset(&this->m_rt, 0, sizeof(ReducerTables));
+   if (!prt || !prt->pnNtFlags || !prt->pnNtScores || !prt->pbTermFlags ||
+      !prt->fpPrepBonus || !prt->fpParticleBonus)
+      return;
+   if (!pGrammar || prt->nNonterminals != pGrammar->getNumNonterminals() ||
+      prt->nTerminals != pGrammar->getNumTerminals() + 1)
+      return;
+   UINT* pnNtFlags = NULL;
+   INT* pnNtScores = NULL;
+   BYTE* pbTermFlags = NULL;
+   try {
+      pnNtFlags = new UINT[prt->nNonterminals];
+      pnNtScores = new INT[prt->nNonterminals];
+      pbTermFlags = new BYTE[prt->nTerminals];
+   }
+   catch (...) {
+      delete [] pnNtFlags;
+      delete [] pnNtScores;
+      delete [] pbTermFlags;
+      throw;
+   }
+   memcpy(pnNtFlags, prt->pnNtFlags, prt->nNonterminals * sizeof(UINT));
+   memcpy(pnNtScores, prt->pnNtScores, prt->nNonterminals * sizeof(INT));
+   memcpy(pbTermFlags, prt->pbTermFlags, prt->nTerminals * sizeof(BYTE));
+   this->m_rt = *prt;
+   this->m_rt.pnNtFlags = pnNtFlags;
+   this->m_rt.pnNtScores = pnNtScores;
+   this->m_rt.pbTermFlags = pbTermFlags;
 }
 
 

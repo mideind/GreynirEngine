@@ -895,7 +895,6 @@ Parser::Parser(Grammar* p, MatchingFunc pMatchingFunc, AllocFunc pAllocFunc)
 {
    ASSERT(this->m_pGrammar != NULL);
    ASSERT(this->m_pMatchingFunc != NULL);
-   memset(&this->m_rt, 0, sizeof(ReducerTables));
 }
 
 size_t Parser::columnArraySize(UINT nNonterminals)
@@ -928,7 +927,6 @@ Parser::~Parser(void)
    // the free blocks of the shared pool to the heap as well (those of
    // the columns go with m_colPool). Other parsers obtain them anew.
    BlockPool::shared().trim(0);
-   this->setReducerTables(NULL);
 }
 
 BYTE* Parser::allocCache(UINT nHandle, UINT nToken, BOOL* pbNeedRelease)
@@ -1452,45 +1450,6 @@ Node* Parser::parse(UINT nHandle, INT iStartNt, UINT* pnErrorToken,
    return pResult; // The caller should call Node::destroyForest() on this after using it
 }
 
-void Parser::setReducerTables(const ReducerTables* prt)
-{
-   // Install (or remove, if prt is NULL) the tables of the reducer.
-   // The tables are copied, so the caller's buffers need not outlive
-   // this call. The tables are only installed if they fit the grammar.
-   delete [] this->m_rt.pnNtFlags;
-   delete [] this->m_rt.pnNtScores;
-   delete [] this->m_rt.pbTermFlags;
-   memset(&this->m_rt, 0, sizeof(ReducerTables));
-   if (!prt || !prt->pnNtFlags || !prt->pnNtScores || !prt->pbTermFlags ||
-      !prt->fpPrepBonus || !prt->fpParticleBonus)
-      return;
-   if (prt->nNonterminals != this->m_pGrammar->getNumNonterminals() ||
-      prt->nTerminals != this->m_pGrammar->getNumTerminals() + 1)
-      return;
-   UINT* pnNtFlags = NULL;
-   INT* pnNtScores = NULL;
-   BYTE* pbTermFlags = NULL;
-   try {
-      pnNtFlags = new UINT[prt->nNonterminals];
-      pnNtScores = new INT[prt->nNonterminals];
-      pbTermFlags = new BYTE[prt->nTerminals];
-   }
-   catch (...) {
-      delete [] pnNtFlags;
-      delete [] pnNtScores;
-      delete [] pbTermFlags;
-      throw;
-   }
-   memcpy(pnNtFlags, prt->pnNtFlags, prt->nNonterminals * sizeof(UINT));
-   memcpy(pnNtScores, prt->pnNtScores, prt->nNonterminals * sizeof(INT));
-   memcpy(pbTermFlags, prt->pbTermFlags, prt->nTerminals * sizeof(BYTE));
-   this->m_rt = *prt;
-   this->m_rt.pnNtFlags = pnNtFlags;
-   this->m_rt.pnNtScores = pnNtScores;
-   this->m_rt.pbTermFlags = pbTermFlags;
-}
-
-
 void Parser::reportAllocs(void)
 {
    printf("States          : %6d %8d\n", State::ac.getBalance(), State::ac.numAllocs());
@@ -1612,7 +1571,7 @@ void setReducerTables(Parser* pParser,
    rt.nPrepBonus = nPrepBonus;
    rt.nLengthFactor = nLengthFactor;
    try {
-      pParser->setReducerTables(&rt);
+      pParser->getReducerSetup().set(&rt, pParser->getGrammar());
    }
    catch (...) {
       // See note in newGrammar(); out of memory here simply means
