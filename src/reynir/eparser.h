@@ -27,18 +27,9 @@
       TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
       SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-   This module implements an optimized Earley parser in C++.
-   It is designed to be called from Python code with
-   already parsed and packed grammar structures.
-
-   The Earley parser used here is the improved version described by Scott & Johnstone,
-   referencing Tomita. This allows worst-case cubic (O(n^3)) order, where n is the
-   length of the input sentence, while still returning all possible parse trees
-   for an ambiguous grammar.
-
-   See Elizabeth Scott, Adrian Johnstone:
-   "Recognition is not parsing — SPPF-style parsing from cubic recognisers"
-   Science of Computer Programming, Volume 75, Issues 1–2, 1 January 2010, Pages 55–70
+   The Parser class: an Earley-Scott parser for a grammar. The
+   algorithm, and an overview of the files of the C++ module, are in
+   eparser.cpp. This header includes those of all parts of the module.
 
 */
 
@@ -56,14 +47,6 @@
 #include "ereducer.h"
 
 
-class Parser;
-class State;
-class Column;
-class NodeDict;
-class StateSet;
-struct StateChunk;
-
-
 // Token-terminal matching function
 typedef BOOL (*MatchingFunc)(UINT nHandle, UINT nToken, UINT nTerminal);
 
@@ -77,9 +60,11 @@ BOOL defaultMatcher(UINT nHandle, UINT nToken, UINT nTerminal);
 
 class Parser {
 
-   // Earley-Scott parser for a given Grammar
-
-   friend class Column;
+   // Earley-Scott parser for a given Grammar. A parser is what stays the
+   // same from one parse to the next: the grammar, how tokens are matched
+   // with its terminals, and pools of memory. It can be used for many
+   // parses at the same time, in different threads. A parse itself is
+   // a ParseRun (see eparser.cpp).
 
 private:
 
@@ -103,21 +88,6 @@ private:
    // nonterminal (see Column, and BlockPool)
    BlockPool m_colPool;
 
-   // Add a state to a column, or to the list of states to be scanned
-   void pushNew(State*, Column*, State*& pQ);
-   void push(UINT nHandle, State*, Column*, State*& pQ, StateChunk*, StateSet&);
-
-   BOOL viableMulti(const Production*, UINT nDot, UINT nCount, Column*, UINT nHandle);
-   BOOL viable(UINT nFilter, const Production*, UINT nDot, Column*, UINT nHandle);
-   BOOL canAdvance(State*, Column*, UINT nHandle, INT& iNext);
-
-   Node* makeNode(State* pState, UINT nEnd, Node* pV, NodeDict& ndV);
-
-   // Internal token/terminal matching cache management
-   BYTE* allocCache(UINT nHandle, UINT nToken, BOOL* pbNeedsRelease);
-   void releaseCache(BYTE* abCache);
-
-   static size_t columnArraySize(UINT nNonterminals);
    static size_t columnBlockSize(Grammar*);
    static UINT maxFreeColumns(Grammar*);
 
@@ -136,8 +106,17 @@ public:
       { return this->m_pMatchingFunc; }
    Grammar* getGrammar(void) const
       { return this->m_pGrammar; }
+   // The pool of the blocks of columns, and the size of
+   // the array of pointers at the start of such a block
    BlockPool& getColumnPool(void)
       { return this->m_colPool; }
+   static size_t columnArraySize(UINT nNonterminals);
+
+   // Obtain the matching cache of a token: from the allocation function
+   // of the parser, or else from the heap, in which case the cache must
+   // be given back with releaseCache() (*pbNeedsRelease is then true)
+   BYTE* allocCache(UINT nHandle, UINT nToken, BOOL* pbNeedsRelease);
+   void releaseCache(BYTE* abCache);
 
    // Native matching of tokens with terminals
    Matcher& getMatcher(void)
@@ -155,6 +134,9 @@ public:
    ReducerSetup& getReducerSetup(void)
       { return this->m_reducerSetup; }
 
+   // Parse a sequence of tokens. Returns the root node of the parse
+   // forest, or NULL if there is no parse; *pnErrorToken is then the
+   // index of the token where it failed.
    // If pnToklist is NULL, a sequence of integers 0..nTokens-1 will be used
    // If ppCaches and/or ppTokenRecs are given, they have an entry
    // for each token; see Parser::parse()

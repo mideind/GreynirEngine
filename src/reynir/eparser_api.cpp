@@ -148,10 +148,8 @@ Node* earleyParseEx(Parser* pParser, UINT nTokens, INT iRoot, UINT nHandle, UINT
          ppCaches, ppTokenRecs);
    }
    catch (...) {
-      // If an exception (most likely out-of-memory) is thrown
-      // mid-parse, the working memory of the parse is not reclaimed,
-      // but that is preferable to undefined behavior at the C ABI
-      // boundary
+      // An exception (most likely out-of-memory) was thrown
+      // mid-parse; what the parse had allocated has been released
       return NULL;
    }
 #ifdef DEBUG
