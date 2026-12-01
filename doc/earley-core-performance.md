@@ -2,7 +2,8 @@
 
 Status: IMPLEMENTED (stages 1 to 5, and section 12) — 2026-11-11;
 section 8: findings only (its lookahead filter is implemented in stage 3);
-section 13: IMPLEMENTED (the pool of blocks) — 2026-12-01, otherwise findings
+section 13: IMPLEMENTED (the pool of blocks) — 2026-12-01, otherwise findings;
+section 14: IMPLEMENTED — 2026-12-01
 
 ## 0. Summary
 
@@ -27,6 +28,8 @@ the core spends its time after all this, and a small change that follows
 from it. Section 13 is about the memory that a parse uses: the same
 program could parse up to a tenth slower in one run than in the next,
 depending on where its memory happened to lie, and no longer does.
+Section 14 is about the division of the C++ module into files, and says
+where the functions that the earlier sections name are now.
 
 Stages 1 and 2 taken together, on the machine where stage 2 was done:
 
@@ -1464,3 +1467,91 @@ slower. Pass the flags of `sysconfig.get_config_var("CFLAGS")` along.
 * **The first phase** (`reduceStart()`, 5% of a warm parse) is two
   functions, `buildFamilies()` and `walk()`, with hardly any allocation;
   nothing stands out.
+
+## 14. The module in files
+
+Status: IMPLEMENTED — 2026-12-01
+
+### Why, and the one constraint
+
+`eparser.cpp` had grown to 3,033 lines with six concerns in it, of which
+the Earley algorithm was one, and `eparser.h` to 1,084. The aim was a
+file for each concern, each with a small interface, and clarity was put
+before the last percent of speed.
+
+One thing limits how the code can be divided. The extension is built
+without link-time optimization, so a call from one `.cpp` file into
+another is never inlined, and section 13 shows what a single inlining
+decision on the path of every state can cost (4% of the core). So the
+classes that call each other for every state stay together in one file,
+and the few functions of other files that are called that often are
+defined in headers (`Grammar::operator[]`, `Node::addFamily()`,
+`Forest::alloc()`).
+
+### The files
+
+| File | Lines | What is in it |
+|---|---|---|
+| `eparser.cpp` | 1,689 | The algorithm: `State`, `StateStore`, `Column`, `StateSet`, `HNode`, `NodeDict`, `ParseRun`, `Parser` |
+| `eparser.h` | 154 | The `Parser` class; includes the other headers |
+| `egrammar.h`, `egrammar.cpp` | 890 | `Nonterminal`, `Production`, `Grammar`: reading the binary file, the analysis for the lookahead filter |
+| `eforest.h`, `eforest.cpp` | 436 | `Label`, `Node`, `Forest` |
+| `ematcher.h`, `ematcher.cpp` | 771 | `Matcher`, and the structures that `binparser.py` fills in |
+| `ereducer.h`, `ereducer.cpp` | 1,640 | The reducer, its tables (`ReducerSetup`) and what it returns |
+| `ememory.h`, `ememory.cpp` | 382 | `BlockPool`, `Pool`, `AllocCounter` |
+| `ebase.h` | 76 | Types and macros |
+| `eparser_api.cpp` | 327 | Every function that Python calls |
+
+Three things changed in substance, the rest is code moved as it was:
+
+* **Native matching is a class.** The table of terminal specs, the
+  masks, the prefilling patterns and the parity counter were members of
+  `Parser`. They are now a `Matcher`, of which three things are asked:
+  `setTable()`, `match()` and `prefill()`. The parser core no longer
+  knows what a `TerminalSpec` or a `MeaningRec` is.
+* **A parse is an object.** `Parser::parse()` was one function of 350
+  lines. `ParseRun` is one parse: its members are what the local
+  variables of that function were, and its methods are the steps of the
+  algorithm, `start()`, `predict()`, `complete()` and `scan()`. `Parser`
+  is left with what parses share. The working memory of a parse is
+  released by destructors, also when memory runs out in the middle of
+  it, where it used to be left behind.
+* **Each module prints its own lines of the allocation report.** There
+  was an `AllocReporter` class that every other class declared a friend.
+
+Where the functions that sections 1 to 13 name are now:
+
+| Then | Now |
+|---|---|
+| `Parser::parse()`, the main loop | `ParseRun::run()`, with `predict()`, `complete()` and `scan()` |
+| `Parser::viable()`, `canAdvance()`, `makeNode()`, `push()`, `pushNew()` | The same names in `ParseRun` |
+| `operator new(size_t, StateChunk*&)`, `addChunk()`, `freeStates()` | `StateStore::alloc()`, `StateStore::addChunk()` and the destructor of `StateStore` |
+| The lists `pQ` and `pQ0` of states with a matching terminal at the dot | `Column::addToScan()`, `Column::takeScan()` |
+| `Parser::matchNatively()`, `Parser::prefillCache()`, `Parser::setMatchingTable()` | `Matcher::match()`, `Matcher::prefill()`, `Matcher::setTable()`, in `ematcher.cpp` |
+| `evalMatch()`, `verbMatchMeaning()` | The same names, in `ematcher.cpp` |
+| `Parser::setReducerTables()` | `ReducerSetup::set()`, in `ereducer.cpp` |
+| `Grammar::analyze()`, `Grammar::readBinary()` | The same names, in `egrammar.cpp` |
+| `earleyParseEx()` and the other functions of the interface | The same names, in `eparser_api.cpp` |
+
+### Results
+
+Measured as section 13 describes (four or five processes of each, the same
+Python, one core), on the 1,000 news sentences:
+
+| | First pass | Core | Warm pass | Core |
+|---|---|---|---|---|
+| Before | 2.62 s | 1.336 s | 1.657 s | 0.653 s |
+| The files, with `Parser::parse()` as it was | 2.63 s | 1.338 s | 1.664 s | 0.654 s |
+| With `ParseRun` | 2.59 s | 1.310 s | 1.640 s | 0.634 s |
+
+Moving the code made no difference, and making the parse an object made
+the core 3% faster, which was not the aim. The reason was not looked
+into; the code that the compiler makes for the loop is simply different.
+
+### Verification
+
+* The parse forests of the 1,000 news sentences and of
+  `benchmarks/corpus.txt` are identical to those from before, including
+  the order of the families (`bench_parse.py --digest`), after each of
+  the eight steps.
+* The checks listed at the end of section 13, all of them.

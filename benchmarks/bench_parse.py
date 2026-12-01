@@ -29,7 +29,7 @@
 
     This program measures the parsing speed of GreynirEngine on a corpus
     of sentences, and how the time divides between the C++ Earley-Scott
-    parser core (the earleyParseEx() function in eparser.cpp) and the rest
+    parser core (the earleyParseEx() function of the C++ module) and the rest
     of the pipeline (tokenization, token/terminal matching callbacks,
     conversion of the parse forest to Python objects, and reduction).
 
@@ -56,7 +56,7 @@
     --digest before and after the change and compare the two outputs:
 
         uv run python benchmarks/bench_parse.py --digest > before.txt
-        (change eparser.cpp; then: uv sync --reinstall-package reynir)
+        (change the C++ sources; then: uv sync --reinstall-package reynir)
         uv run python benchmarks/bench_parse.py --digest > after.txt
         diff before.txt after.txt
 

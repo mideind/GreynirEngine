@@ -57,15 +57,17 @@ uv run python benchmarks/bench_parse.py --digest --unordered
 uv run --no-project --with sphinx python -m sphinx -W -b html doc /tmp/reynir-doc
 ```
 
-Note: after changing the C++ sources (`eparser.cpp`, `ereducer.cpp`,
-`eparser.h`) or `eparser_build.py`, force a rebuild of the `_eparser` CFFI
+Note: after changing the C++ sources (`src/reynir/e*.cpp` and `e*.h`) or
+`eparser_build.py`, force a rebuild of the `_eparser` CFFI
 extension with
 `uv sync --reinstall-package reynir` (the extension is compiled at install
 time; see `setup.py`, which exists only for the `cffi_modules` hook — all
 other metadata is in `pyproject.toml`). Extra compiler flags for
 such a build (sanitizers, `-DEPARSER_ASSERT -UNDEBUG` to enable the
-assertions of the core) go in `CXXFLAGS`, not `CFLAGS`, and need
-`--no-cache`.
+assertions of the core, `-DDEBUG -UNDEBUG` for a trace of each parse) go
+in `CXXFLAGS`, not `CFLAGS`, and need `--no-cache`. `CXXFLAGS` replaces
+the flags of the Python build, which has `-O3`: for a build that is to
+be timed, pass those along (`sysconfig.get_config_var("CFLAGS")`).
 
 Environment variables that switch the C++ fast paths off or check them
 against the Python implementations (all results must be the same either
@@ -116,6 +118,18 @@ The parsing pipeline, orchestrated by the `Greynir` class in `reynir.py`
    singular, nominative, feminine); terminal matching logic lives here.
    `baseparser.py` holds a pure-Python reference parser. `incparser.py`
    handles incremental parsing of token streams by paragraph/sentence.
+   The C++ module is in `src/reynir/e*.cpp` and `e*.h`, a file for each
+   concern (the top of `eparser.cpp` has the list): `eparser.cpp` is the
+   algorithm itself (`ParseRun` is one parse, with the predictor, the
+   completer and the scanner as methods; `Parser` is what parses share),
+   `egrammar` the grammar and its lookahead tables, `eforest` the parse
+   forest, `ematcher` native matching (`Matcher`), `ereducer` the
+   reducer, `ememory` the pools, and `eparser_api.cpp` every function
+   that Python calls, which the declarations in `eparser_build.py`
+   mirror. The build has no link-time optimization, so a call into
+   another file is never inlined: what is called for every state belongs
+   in `eparser.cpp` or in a header. A new `.cpp` file goes in the
+   `sources` list of `eparser_build.py`.
    The core processes the states of an Earley column in the order in
    which they are added (`Column::nextState()`), which determines the
    order of families in the forest and thereby the outcome of those exact
@@ -130,7 +144,7 @@ The parsing pipeline, orchestrated by the `Greynir` class in `reynir.py`
    pools that are kept between parses (`BlockPool`; section 13 of the
    performance document): a block is never initialized, and code on the
    hot path that obtains one must do so in a function of its own
-   (`addChunk()`). The buffers of the tokens that have been seen before
+   (`StateStore::addChunk()`). The buffers of the tokens that have been seen before
    (matching cache, matching data) are handed to the core when it is called
    (`ParseJob.known_buffers()`, `earleyParseEx()`); it asks for the
    others through callbacks (`alloc_func()`, `meanings_func()`). See
@@ -138,7 +152,7 @@ The parsing pipeline, orchestrated by the `Greynir` class in `reynir.py`
    core in isolation with synthetic grammars.
    The core has a lookahead filter: a state is only created if what
    follows its dot can begin with the current token or derive nothing
-   (`Parser::viable()`; the filters and the classes of nonterminals that
+   (`ParseRun::viable()`; the filters and the classes of nonterminals that
    it uses are calculated in `Grammar::analyze()` when a grammar is
    loaded). It must not change the content of the forest, nor the token
    index that a failed parse reports. Token/terminal matches and
@@ -151,7 +165,7 @@ The parsing pipeline, orchestrated by the `Greynir` class in `reynir.py`
    native matchers replicate the Python ones in `binparser.py`
    (`WordMatchers`, `BIN_Token.verb_matches()`): a change to the matching
    logic there must be made in `evalMatch()`/`verbMatchMeaning()` in
-   `eparser.cpp`, or in the tables, as well.** `GREYNIR_MATCHING_PARITY=1`
+   `ematcher.cpp`, or in the tables, as well.** `GREYNIR_MATCHING_PARITY=1`
    compares the two for every match that the parser evaluates, and
    `test/test_native_matching.py` for all terminals. Native matching also
    applies to parsers whose tokens are of a class derived from `BIN_Token`

@@ -31,7 +31,9 @@
     This module only runs at setup/installation time. It is invoked
     from setup.py as requested by the cffi_modules=[] parameter of the
     setup() function. It causes the _eparser.*.so CFFI wrapper library
-    to be built from its source in eparser.cpp.
+    to be built from the C++ sources in this directory (eparser.cpp has
+    an overview of them). The declarations below are those of the
+    functions in eparser_api.cpp, and must be kept in step with them.
 
 """
 
@@ -162,7 +164,7 @@ callbacks = """
 """
 
 # Do the magic CFFI incantations necessary to get CFFI and setuptools
-# to compile eparser.cpp at setup time, generate a .so library and
+# to compile the C++ sources at setup time, generate a .so library and
 # wrap it so that it is callable from Python and PyPy as _eparser
 
 if WINDOWS:
@@ -215,8 +217,8 @@ ffibuilder.cdef(declarations + callbacks)
 
 ffibuilder.set_source(
     "reynir._eparser",
-    # eparser.cpp is written in C++ but must export a pure C interface.
-    # This is the reason for the "extern 'C' { ... }" wrapper.
+    # The module is written in C++ but must export a pure C interface
+    # (eparser_api.cpp). This is the reason for the "extern 'C' { ... }" wrapper.
     'extern "C" {\n' + declarations + "\n}\n",
     source_extension=".cpp",
     sources=[

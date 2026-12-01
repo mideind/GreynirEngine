@@ -4,7 +4,7 @@
 
     Tests for the native (C++) token/terminal matching fast path
     (build_matching_table()/encode_token_matching_data() in binparser.py
-    and evalMatch() in eparser.cpp). Verifies that the fast path is
+    and evalMatch() in ematcher.cpp). Verifies that the fast path is
     enabled by default, produces results identical to Python matching,
     reports zero discrepancies in parity mode, and is automatically
     disabled for parser subclasses whose tokens may match terminals
