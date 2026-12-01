@@ -126,8 +126,12 @@ The parsing pipeline, orchestrated by the `Greynir` class in `reynir.py`
    `bench_parse.py --digest --unordered` before and after, and compare
    the final trees of a larger sample. Forest nodes live in a per-parse
    arena (`Forest`) that is freed as a whole by `deleteForest()`. The
-   buffers of the tokens that have been seen before (matching cache,
-   matching data) are handed to the core when it is called
+   arena, the states and the arrays of the columns are in blocks from
+   pools that are kept between parses (`BlockPool`; section 13 of the
+   performance document): a block is never initialized, and code on the
+   hot path that obtains one must do so in a function of its own
+   (`addChunk()`). The buffers of the tokens that have been seen before
+   (matching cache, matching data) are handed to the core when it is called
    (`ParseJob.known_buffers()`, `earleyParseEx()`); it asks for the
    others through callbacks (`alloc_func()`, `meanings_func()`). See
    `doc/earley-core-performance.md`; `test/test_earley_core.py` tests the
@@ -432,16 +436,24 @@ Older items:
   headings/non-news text before touching rules that only win in other
   text types.
 - **Performance** (see "What remains" in sections 9 to 11 of
-  `doc/earley-core-performance.md`, and section 12): the core is the
+  `doc/earley-core-performance.md`, and sections 12 and 13): the core is the
   largest part of a warm parse again (precomputed nullability; a memo of
   the predictions per distinct token);
   the scoring of terminals in Python; tokenization would need fewer
   passes over the tokens; matching of tokens that are not words.
-  4.2.0 is about 7% slower than 4.1.0 on a warm pass over 1,000 news
-  sentences (1.69 s against 1.58 s; the core 0.65 s against 0.63 s),
-  with 14 more of them parsed: the rest is outside the core (the
-  noun/preposition callbacks, the scoring of "á", the static phrases)
-  and has not been profiled.
+  4.2.0 does 6% more work than 4.1.0 on a warm pass over 1,000 news
+  sentences (1.65 s against 1.56 s), with 14 more of them parsed; over
+  half of it came with the head noun of a noun phrase (the second
+  phase of the C++ reducer is 30% slower, and the bonus callbacks went
+  from 7,900 to 13,800), and next to none with the scoring of "á" or
+  the static phrases. Section 13 has the figures, what was tried (a
+  bonus cache that outlives the sentence gains 2% in the benchmark and
+  1% in new text: not done) and what is left in the reducer
+  (`contextSig()` and `addChild()` inline again, a memo without an
+  allocation per entry: about 1%). **When comparing the speed of two
+  versions**, use the same Python for both, run several processes of
+  each and pin them to a core: see the end of that section, and
+  `~/greynir-coverage/perf/` for the scripts.
   GreynirServer's query module still calls
   `go()` + `num_combinations()` + `Reducer.go()`, and could use
   `Reducer.parse_and_reduce()` (which handles `no_reduce`).

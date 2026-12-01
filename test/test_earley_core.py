@@ -907,3 +907,51 @@ def test_allocation_counters(tmp_path, capfd) -> None:
     assert delta(during, "Productions") == (4, 4)
     for key in ("Nodes", "Grammars", "Nonterminals", "Productions", "States"):
         assert delta(after, key)[0] == 0, key
+
+
+def test_block_pool(tmp_path, capfd) -> None:
+    """The states and the forest of a parse are in blocks from a pool
+    that keeps them between parses: a parse that is repeated obtains
+    no memory from the heap for them, and gives the same forest"""
+    with allocation_report(capfd) as before:
+        pass
+    if "Pooled blocks" not in before:
+        pytest.skip("Unable to capture the allocation report")
+    # S -> S S | a X;  X -> b | 0
+    spec = [[[nt(0), nt(0)], [1, nt(1)]], [[2], []]]
+    c = Core(spec, tmp_path / "grammar.bin")
+    # Enough tokens for a forest of more than one block
+    tokens = [1] * 40
+
+    def parse() -> ForestDump:
+        f = c.parse(tokens)
+        assert f is not None
+        dump = f.dump()
+        with allocation_report(capfd) as report:
+            pass
+        # The forest is alive, and has blocks of the pool
+        held.append(report["Pooled blocks"])
+        assert report["Pooled blocks"][0] - report["Free blocks"][1] > 1
+        eparser.deleteForest(c._forests.pop())
+        return dump
+
+    held: List[Tuple[int, int]] = []
+    dump = parse()
+    for _ in range(3):
+        assert c.parse([1, 2, 2]) is None
+        assert parse() == dump
+    with allocation_report(capfd) as after:
+        pass
+    # Nothing was obtained from the heap after the first parse...
+    assert held[0][1] >= before["Pooled blocks"][1]
+    assert all(h == held[0] for h in held)
+    assert after["Pooled blocks"] == held[0]
+    # ...and all blocks of the pool are free again
+    assert after["Free blocks"][1] == after["Pooled blocks"][0]
+    assert after["StateChunks"][0] == before["StateChunks"][0]
+    assert after["Free blocks"][1] > 1
+    # Deleting a parser returns the free blocks to the heap
+    c.close()
+    with allocation_report(capfd) as closed:
+        pass
+    assert closed["Pooled blocks"][0] == closed["Free blocks"][1] == 0
