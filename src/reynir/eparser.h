@@ -42,33 +42,14 @@
 
 */
 
-#include <stdlib.h>
-#include <string.h>
-#include <wchar.h>
-#include <new>
+#ifndef EPARSER_H
+#define EPARSER_H
+
 #include <atomic>
-#include <mutex>
 #include <vector>
 
-
-// Assert macro. The assertions are enabled in DEBUG builds (which also
-// write a trace of the parse to stdout), or - without the trace - by
-// defining EPARSER_ASSERT. Note that NDEBUG must not be defined in
-// either case; Python's default compiler flags do define it.
-#if defined(DEBUG) || defined(EPARSER_ASSERT)
-   #define ASSERT(x) assert(x)
-#else
-   #define ASSERT(x)
-#endif
-
-
-typedef unsigned int UINT;
-typedef int INT;
-typedef wchar_t WCHAR;
-typedef char CHAR;
-typedef unsigned char BYTE;
-typedef bool BOOL;
-typedef unsigned long long UINT64;
+#include "ebase.h"
+#include "ememory.h"
 
 
 class Production;
@@ -82,136 +63,6 @@ class Reducer;
 class StateSet;
 struct StateChunk;
 struct RNode;
-
-
-class AllocCounter {
-
-   // A utility class to count allocated instances
-   // of an instrumented class. Add this as a static
-   // member (named e.g. 'ac') of the class to be watched
-   // and call ac++ and ac-- in the constructor and destructor,
-   // respectively.
-
-   // The counters are atomic (with relaxed ordering, which is
-   // sufficient for statistics) so that concurrent parses in
-   // multiple threads do not cause data races.
-
-private:
-
-   std::atomic<UINT> m_nAllocs;
-   std::atomic<UINT> m_nFrees;
-
-public:
-
-   AllocCounter(void)
-      : m_nAllocs(0), m_nFrees(0)
-      { }
-   ~AllocCounter(void)
-      { }
-
-   void operator++(int)
-      { this->m_nAllocs.fetch_add(1, std::memory_order_relaxed); }
-   void operator--(int)
-      {
-         ASSERT(this->numAllocs() > this->numFrees());
-         this->m_nFrees.fetch_add(1, std::memory_order_relaxed);
-      }
-   // Add a batch of allocations and frees in one go. This is used
-   // for objects that are created and destroyed at a high rate within
-   // a single parse (States in particular): they are counted in plain
-   // parse-local counters and added here once per chunk or column, since
-   // an atomic increment per object is a measurable cost on the hot path.
-   void add(UINT nAllocs, UINT nFrees)
-      {
-         if (nAllocs)
-            this->m_nAllocs.fetch_add(nAllocs, std::memory_order_relaxed);
-         if (nFrees)
-            this->m_nFrees.fetch_add(nFrees, std::memory_order_relaxed);
-      }
-   UINT numAllocs(void) const
-      { return this->m_nAllocs.load(std::memory_order_relaxed); }
-   UINT numFrees(void) const
-      { return this->m_nFrees.load(std::memory_order_relaxed); }
-   INT getBalance(void) const
-      { return (INT)(this->numAllocs() - this->numFrees()); }
-
-};
-
-
-class BlockPool {
-
-   // A pool of blocks of memory, all of the same size, that are kept
-   // between parses.
-
-   // A parse needs a few megabytes of working memory - for its states,
-   // for the nodes of the parse forest, and an array of a pointer per
-   // nonterminal for every column - and all of it is released again
-   // within milliseconds. If that memory comes from the heap each time,
-   // and goes back to it, the C library may return it to the operating
-   // system in between (glibc does so when more than 128 KB is free at
-   // the top of the heap), and every page is then faulted in anew by the
-   // next parse. Whether that happens depends on what else is on the
-   // heap of the process, so the same program could parse at a different
-   // speed from one run to the next, by up to a quarter of the time
-   // spent in the parser core.
-
-   // The blocks are not initialized, neither when they are new nor when
-   // they are handed out again. The pool is shared by all threads; up to
-   // nMaxFree blocks are kept, and the rest go back to the heap.
-
-private:
-
-   struct Link {
-      Link* pNext;
-   };
-
-   std::mutex m_mutex;
-   Link* m_pFree;       // The blocks that are free, most recently released first
-   size_t m_nSize;      // The size of each block, in bytes
-   UINT m_nFree;        // The number of free blocks
-   UINT m_nMaxFree;     // The maximum number of free blocks to keep
-   // Statistics: the blocks obtained from the heap and returned to it
-   AllocCounter m_ac;
-
-   BlockPool(const BlockPool&);
-   BlockPool& operator=(const BlockPool&);
-
-public:
-
-   // The size of the blocks of the pool that is shared by all parsers
-   static const size_t BLOCK_SIZE = 64 * 1024;
-
-   BlockPool(size_t nSize, UINT nMaxFree)
-      : m_pFree(NULL), m_nSize(nSize < sizeof(Link) ? sizeof(Link) : nSize),
-         m_nFree(0), m_nMaxFree(nMaxFree)
-      { }
-   ~BlockPool(void);
-
-   size_t getSize(void) const
-      { return this->m_nSize; }
-
-   // Obtain a block, from the pool or else from the heap
-   void* alloc(void);
-   // Hand a block back
-   void release(void*);
-   // Return free blocks to the heap until at most nKeep are left
-   void trim(UINT nKeep);
-   // The number of free blocks
-   UINT numFree(void);
-   // The number of blocks that the pool has obtained from the heap and
-   // not returned to it (free or in use), and that it has ever obtained
-   INT numHeld(void) const
-      { return this->m_ac.getBalance(); }
-   UINT numObtained(void) const
-      { return this->m_ac.numAllocs(); }
-
-   // The pool of blocks of BLOCK_SIZE bytes that all parsers share
-   static BlockPool& shared(void);
-
-   // Print the lines of the allocation report that are about that pool
-   static void reportAllocs(void);
-
-};
 
 
 // Lookahead filters. A state can only ever advance if what follows its
@@ -1096,3 +947,5 @@ extern "C" void dumpForest(Node*, Grammar*);
 
 extern "C" UINT numCombinations(Node*);
 
+
+#endif // EPARSER_H

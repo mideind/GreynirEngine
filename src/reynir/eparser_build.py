@@ -219,7 +219,11 @@ ffibuilder.set_source(
     # This is the reason for the "extern 'C' { ... }" wrapper.
     'extern "C" {\n' + declarations + "\n}\n",
     source_extension=".cpp",
-    sources=["src/reynir/eparser.cpp", "src/reynir/ereducer.cpp"],
+    sources=[
+        "src/reynir/eparser.cpp",
+        "src/reynir/ememory.cpp",
+        "src/reynir/ereducer.cpp",
+    ],
     extra_compile_args=extra_compile_args,
     py_limited_api=py_limited_api,
 )
