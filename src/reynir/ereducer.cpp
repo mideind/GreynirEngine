@@ -1462,27 +1462,15 @@ void ReducerSetup::set(const ReducerTables* prt, const Grammar* pGrammar)
 }
 
 
-// The interface of the module. As in eparser.cpp, no C++ exception
-// may propagate through these functions (see newGrammar() there).
-// Running out of memory here means that the forest is left to
-// the Python implementation.
+// The interface of the module (see reduceStart() and reduceFinish()
+// in eparser_api.cpp)
 
-Reduction* reduceStart(Parser* pParser, Node* pRoot)
+Reduction* startReduction(Parser* pParser, Node* pRoot)
 {
-   try {
-      return Reducer::start(pParser, pRoot);
-   }
-   catch (...) {
-      return NULL;
-   }
+   return Reducer::start(pParser, pRoot);
 }
 
-BOOL reduceFinish(Reduction* pRed, const INT* pnScores, UINT nHandle)
+BOOL finishReduction(Reduction* pRed, const INT* pnScores, UINT nHandle)
 {
-   try {
-      return Reducer::finish(pRed, pnScores, nHandle);
-   }
-   catch (...) {
-      return false;
-   }
+   return Reducer::finish(pRed, pnScores, nHandle);
 }

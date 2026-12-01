@@ -70,8 +70,8 @@ typedef BOOL (*MatchingFunc)(UINT nHandle, UINT nToken, UINT nTerminal);
 // Allocator for token/terminal matching cache
 typedef BYTE* (*AllocFunc)(UINT nHandle, UINT nToken, UINT nTerminals);
 
-// Default matching function that simply
-// compares the token value with the terminal number
+// The matching function of a parser that is not given one:
+// a token matches the terminal that has its number
 BOOL defaultMatcher(UINT nHandle, UINT nToken, UINT nTerminal);
 
 
@@ -167,79 +167,6 @@ public:
    static void reportAllocs(void);
 
 };
-
-// Print a report on memory allocation: for each kind of object, the
-// number that is allocated now and the number that has ever been (or,
-// where only one number is given, how often something has been done).
-// A debugging aid, to diagnose memory leaks; each module prints the
-// lines that are about its own objects.
-extern "C" void printAllocationReport(void);
-
-// Parse a token stream
-extern "C" Node* earleyParse(Parser*, UINT nTokens, INT iRoot, UINT nHandle, UINT* pnErrorToken);
-
-// Parse a token stream, with the matching caches and/or the packed
-// matching data of the tokens handed over in advance: arrays with an
-// entry for each token, or NULL. An entry is what the cache allocation
-// callback (resp. the matching data callback) would return for that
-// token, or NULL to have the callback asked.
-extern "C" Node* earleyParseEx(Parser*, UINT nTokens, INT iRoot, UINT nHandle, UINT* pnErrorToken,
-   BYTE* const* ppCaches, const BYTE* const* ppTokenRecs);
-
-extern "C" Grammar* newGrammar(const CHAR* pszGrammarFile);
-
-extern "C" void deleteGrammar(Grammar*);
-
-extern "C" Parser* newParser(Grammar*, MatchingFunc fpMatcher = defaultMatcher, AllocFunc fpAlloc = NULL);
-
-extern "C" void deleteParser(Parser*);
-
-// Install a native matching table (see Matcher::setTable())
-extern "C" void setMatchingTable(Parser*, const BYTE* pSpecs, UINT nSpecs,
-   MeaningsFunc fpMeanings, const BYTE* pMasks, BOOL bParity);
-
-// Return the number of native/Python matching discrepancies
-// detected while running in parity mode
-extern "C" UINT getParityMismatches(Parser*);
-
-// Turn the lookahead filter of the parser on (the default) or off
-extern "C" void setLookahead(Parser*, BOOL);
-
-// For testing: decide natively whether a terminal matches a token, given
-// its packed matching data. Returns 1 or 0, or -1 if Python must be asked.
-extern "C" INT nativeMatch(Parser*, const BYTE* pTokenRec, UINT nTerminal);
-
-// For testing: prefill a matching cache (see Matcher::prefill());
-// the cache must have Matcher::cacheSize() bytes
-extern "C" void prefillMatchCache(Parser*, BYTE* abCache, const BYTE* pTokenRec);
-
-// Install the tables and callbacks that the reducer needs. The tables
-// have one entry per nonterminal, and one per terminal (1-based, so
-// nTerminals is the number of terminals in the grammar plus one).
-extern "C" void setReducerTables(Parser*,
-   const UINT* pnNtFlags, const INT* pnNtScores, UINT nNonterminals,
-   const BYTE* pbTermFlags, UINT nTerminals,
-   PrepBonusFunc fpPrepBonus, ParticleBonusFunc fpParticleBonus,
-   INT nPrepBonus, INT nLengthFactor);
-
-// Begin the reduction of a parse forest: analyze it, count its trees
-// and list its token/terminal matches. Returns NULL if the forest
-// can't be handled here; the caller then falls back on doing things
-// by itself. The returned object is deleted by deleteForest().
-extern "C" Reduction* reduceStart(Parser*, Node* pRoot);
-
-// Complete the reduction, given the scores of the token/terminal
-// matches (in the order of Reduction::pnOptions), and serialize the
-// resulting tree. If pnScores is NULL, the forest is not reduced, but
-// serialized as it is. Returns false if the reduction could not
-// be completed.
-extern "C" BOOL reduceFinish(Reduction*, const INT* pnScores, UINT nHandle);
-
-extern "C" void deleteForest(Node*);
-
-extern "C" void dumpForest(Node*, Grammar*);
-
-extern "C" UINT numCombinations(Node*);
 
 
 #endif // EPARSER_H

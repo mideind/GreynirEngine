@@ -154,4 +154,11 @@ public:
 };
 
 
+// The two steps of a reduction; see reduceStart() and reduceFinish() in
+// eparser_api.cpp, which call these and say what they do. They throw
+// if memory runs out.
+Reduction* startReduction(Parser*, Node* pRoot);
+BOOL finishReduction(Reduction*, const INT* pnScores, UINT nHandle);
+
+
 #endif // EREDUCER_H

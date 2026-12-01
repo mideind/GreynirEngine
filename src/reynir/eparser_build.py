@@ -220,6 +220,7 @@ ffibuilder.set_source(
     'extern "C" {\n' + declarations + "\n}\n",
     source_extension=".cpp",
     sources=[
+        "src/reynir/eparser_api.cpp",
         "src/reynir/eparser.cpp",
         "src/reynir/ememory.cpp",
         "src/reynir/egrammar.cpp",
