@@ -652,9 +652,6 @@ AllocCounter Column::ac;
 AllocCounter Column::acMatches;
 AllocCounter Column::acNativeMatches;
 
-// Counter of native matching tables allocated by setMatchingTable()
-static AllocCounter acMatchingTables;
-
 Column::Column(Parser* pParser, UINT nToken)
    : m_pParser(pParser),
       m_nToken(nToken),
@@ -707,15 +704,15 @@ void Column::startParse(UINT nHandle, BYTE* abCache, const BYTE* pTokenRec)
          // (or eventually re-use a previous one)
          this->m_abCache = this->m_pParser->allocCache(nHandle, this->m_nToken, &this->m_bNeedsRelease);
       // The lookahead cache follows the matching cache
-      this->m_abStart = this->m_abCache + Parser::matchCacheSize(this->m_pParser->getNumTerminals());
+      this->m_abStart = this->m_abCache + Matcher::cacheSize(this->m_pParser->getNumTerminals());
       // Fetch the packed matching data for this column's token,
       // if a native matching table has been installed
       this->m_pTokenRec = pTokenRec ? pTokenRec :
-         this->m_pParser->fetchTokenRec(nHandle, this->m_nToken);
+         this->m_pParser->getMatcher().fetchTokenRec(nHandle, this->m_nToken);
       if (this->m_pTokenRec && !(this->m_abCache[0] & 3))
          // The token has not been seen before: mark the terminals
          // that it can't match by the look of it
-         this->m_pParser->prefillCache(this->m_abCache, this->m_pTokenRec);
+         this->m_pParser->getMatcher().prefill(this->m_abCache, this->m_pTokenRec);
    }
 }
 
@@ -737,18 +734,6 @@ void Column::stopParse(void)
       Column::acNativeMatches.add(this->m_nNativeMatches, 0);
       this->m_nNativeMatches = 0;
    }
-}
-
-static inline BOOL hasCategory(const BYTE* pTokenRec, UINT nCatId)
-{
-   // Return true if any meaning of the token has the given (raw) category
-   const TokenRec* pHdr = (const TokenRec*)pTokenRec;
-   const UINT n = pHdr->nCountFlags & 0xFFFFu;
-   const MeaningRec* pm = (const MeaningRec*)(pTokenRec + sizeof(TokenRec));
-   for (UINT i = 0; i < n; i++)
-      if (pm[i].nCatId == nCatId)
-         return true;
-   return false;
 }
 
 BOOL Column::computeStart(UINT nHandle, UINT nClass)
@@ -814,68 +799,20 @@ BOOL Column::computeStart(UINT nHandle, UINT nClass)
    return false;
 }
 
-BOOL Parser::matchNatively(UINT nTerminal, const BYTE* pRec, BOOL& b) const
-{
-   // Decide whether a terminal matches a token, given the packed
-   // matching data of the token, if that can be done without asking
-   // Python. Returns true if so, and the answer in b.
-   b = false;
-   const TerminalSpec* pSpec = this->getSpec(nTerminal);
-   if (pSpec == NULL || pRec == NULL)
-      return false;
-   const UINT nKindFlags = pSpec->nKindFlags;
-   const UINT nKind = nKindFlags & 0xFFu;
-   const UINT nTokenFlags = ((const TokenRec*)pRec)->nCountFlags;
-   if (nKind != T_PYTHON &&
-      (nKind == T_TEXT || (nTokenFlags & (TKF_FAST | TKF_EMPTY_WORD)) != 0) &&
-      (nKind != T_CAT_SO || (nTokenFlags & (TKF_VERBS | TKF_EMPTY_WORD)) != 0)) {
-      // The native fast path can decide T_TEXT terminals for any token,
-      // and all non-T_PYTHON terminals for word tokens (TKF_FAST for
-      // tokens with BÍN meanings, TKF_EMPTY_WORD for unknown words) -
-      // except that verb terminals can only be decided for tokens
-      // whose meaning records describe their verbs (TKF_VERBS)
-      b = Parser::evalMatch(pSpec, pRec, this->m_masks);
-      return true;
-   }
-   if ((nKindFlags & TF_NO_NONWORD) != 0 && (nTokenFlags & TKF_NONWORD) != 0)
-      // The terminal can only match word tokens, and this is not one
-      // (it is a number, a person name, punctuation, etc.): no match
-      return true;
-   if ((nKindFlags & TF_NEEDS_CAT) != 0 && (nTokenFlags & TKF_FAST) != 0 &&
-      !hasCategory(pRec, pSpec->nCatId))
-      // The terminal is matched in Python, but it can only match a
-      // meaning of its own word category, and the token has none
-      // (typically, a verb terminal and a word that is not a verb)
-      return true;
-   if ((nKindFlags & (TF_NEEDS_FLAG | TF_IS_FLAG)) != 0 && (nTokenFlags & TKF_FAST) != 0) {
-      // The terminal is matched in Python, by a matcher that depends
-      // on a property of the token which is noted in its flags
-      if ((nTokenFlags & pSpec->nExtra) == 0)
-         // The token lacks the property: no match (typically,
-         // a preposition terminal and a word that is not a preposition)
-         return true;
-      if (nKindFlags & TF_IS_FLAG) {
-         // The property is all that the matcher looks at
-         b = true;
-         return true;
-      }
-   }
-   return false;
-}
-
 BOOL Column::matchUncached(UINT nHandle, UINT nTerminal) const
 {
    // Not cached: obtain a result and store it in the cache
    BOOL b = false;
-   BOOL bNative = this->m_pParser->matchNatively(nTerminal, this->m_pTokenRec, b);
+   Matcher& matcher = this->m_pParser->getMatcher();
+   BOOL bNative = matcher.match(nTerminal, this->m_pTokenRec, b);
    if (bNative) {
       this->m_nNativeMatches++; // Count native match evaluations
-      if (this->m_pParser->parityMode()) {
+      if (matcher.parityMode()) {
          // Parity mode: also obtain the Python result; count any
          // discrepancy and return the Python (canonical) answer
          BOOL bPy = this->m_pMatchingFunc(nHandle, this->m_nToken, nTerminal) != 0;
          if ((bPy != 0) != (b != 0))
-            this->m_pParser->countParityMismatch();
+            matcher.countParityMismatch();
          b = bPy;
       }
    }
@@ -953,13 +890,11 @@ void NodeDict::reset(void)
 
 Parser::Parser(Grammar* p, MatchingFunc pMatchingFunc, AllocFunc pAllocFunc)
    : m_pGrammar(p), m_pMatchingFunc(pMatchingFunc), m_pAllocFunc(pAllocFunc),
-      m_pSpecs(NULL), m_nSpecs(0), m_pMeaningsFunc(NULL),
-      m_bParity(false), m_nParityMismatches(0), m_bLookahead(true),
+      m_matcher(p ? p->getNumTerminals() : 0), m_bLookahead(true),
       m_colPool(Parser::columnBlockSize(p), Parser::maxFreeColumns(p))
 {
    ASSERT(this->m_pGrammar != NULL);
    ASSERT(this->m_pMatchingFunc != NULL);
-   memset(&this->m_masks, 0, sizeof(MatchMasks));
    memset(&this->m_rt, 0, sizeof(ReducerTables));
 }
 
@@ -994,369 +929,6 @@ Parser::~Parser(void)
    // the columns go with m_colPool). Other parsers obtain them anew.
    BlockPool::shared().trim(0);
    this->setReducerTables(NULL);
-   if (this->m_pSpecs) {
-      delete [] this->m_pSpecs;
-      acMatchingTables--;
-   }
-}
-
-void Parser::setMatchingTable(const BYTE* pSpecs, UINT nSpecs,
-   MeaningsFunc fpMeanings, const BYTE* pMasks, BOOL bParity)
-{
-   // Install (or remove, if pSpecs is NULL) a native matching table.
-   // The spec table and mask structure are copied, so the caller's
-   // buffers need not outlive this call.
-   if (this->m_pSpecs) {
-      delete [] this->m_pSpecs;
-      this->m_pSpecs = NULL;
-      acMatchingTables--;
-   }
-   this->m_nSpecs = 0;
-   this->m_pMeaningsFunc = NULL;
-   this->m_bParity = bParity;
-   this->m_nParityMismatches.store(0, std::memory_order_relaxed);
-   memset(&this->m_masks, 0, sizeof(MatchMasks));
-   this->m_prefillWord.clear();
-   this->m_prefillNonword.clear();
-   this->m_litStart.clear();
-   this->m_litTerminals.clear();
-   if (!pSpecs || !nSpecs || !fpMeanings || !pMasks)
-      return;
-   this->m_pSpecs = new TerminalSpec[nSpecs];
-   acMatchingTables++;
-   memcpy(this->m_pSpecs, pSpecs, nSpecs * sizeof(TerminalSpec));
-   this->m_nSpecs = nSpecs;
-   memcpy(&this->m_masks, pMasks, sizeof(MatchMasks));
-   this->m_pMeaningsFunc = fpMeanings;
-
-   // Prepare for prefilling of matching caches (see prefillCache()).
-   // In parity mode, every match is evaluated, so nothing is prefilled.
-   if (bParity)
-      return;
-   UINT nTerminals = this->getNumTerminals();
-   UINT nLast = nSpecs - 1 < nTerminals ? nSpecs - 1 : nTerminals;
-   UINT nBytes = Parser::matchCacheSize(nTerminals);
-   std::vector<BYTE> word(nBytes, 0);
-   std::vector<BYTE> nonword(nBytes, 0);
-   UINT nMaxLit = 0;
-   for (UINT t = 1; t <= nLast; t++) {
-      const TerminalSpec& spec = this->m_pSpecs[t];
-      UINT nKind = spec.nKindFlags & 0xFFu;
-      BOOL bLiteral = nKind == T_TEXT || nKind == T_TEXT_CAT || nKind == T_LEMMA;
-      // The value 2 in the matching cache means 'known not to match'
-      BYTE bNo = (BYTE)(2u << ((t & 3) << 1));
-      if (bLiteral) {
-         // A literal terminal can't match a word unless the text of
-         // the word, or one of its lemmas, is the literal (cf. evalMatch())
-         word[t >> 2] |= bNo;
-         if (spec.nLitId > nMaxLit)
-            nMaxLit = spec.nLitId;
-      }
-      if (nKind == T_TEXT || (spec.nKindFlags & TF_NO_NONWORD))
-         // A strong literal without a category can't match a token that
-         // is not a word unless its text is the literal; and some
-         // terminals never match such tokens (cf. matchUncached())
-         nonword[t >> 2] |= bNo;
-   }
-   // Index the literal terminals by the id of their literal
-   std::vector<UINT> start(nMaxLit + 2, 0);
-   for (UINT t = 1; t <= nLast; t++) {
-      const TerminalSpec& spec = this->m_pSpecs[t];
-      UINT nKind = spec.nKindFlags & 0xFFu;
-      if (nKind == T_TEXT || nKind == T_TEXT_CAT || nKind == T_LEMMA)
-         start[spec.nLitId + 1]++;
-   }
-   for (UINT i = 0; i <= nMaxLit; i++)
-      start[i + 1] += start[i];
-   std::vector<UINT> terminals(start[nMaxLit + 1], 0);
-   std::vector<UINT> fill(start.begin(), start.end() - 1);
-   for (UINT t = 1; t <= nLast; t++) {
-      const TerminalSpec& spec = this->m_pSpecs[t];
-      UINT nKind = spec.nKindFlags & 0xFFu;
-      if (nKind == T_TEXT || nKind == T_TEXT_CAT || nKind == T_LEMMA)
-         terminals[fill[spec.nLitId]++] = t;
-   }
-   this->m_prefillWord.swap(word);
-   this->m_prefillNonword.swap(nonword);
-   this->m_litStart.swap(start);
-   this->m_litTerminals.swap(terminals);
-}
-
-void Parser::prefillCache(BYTE* abCache, const BYTE* pTokenRec) const
-{
-   // Called when a token is seen for the first time, i.e. when its
-   // matching cache is empty. Most of the terminals of the grammar are
-   // literals, which can only match a token if its text or one of its
-   // lemmas is that very literal. Rather than finding that out for one
-   // terminal at a time, as the parser happens to ask about them (it
-   // asks about half of all terminals for every new token), we mark all
-   // literal terminals as not matching in one go - except the few whose
-   // literal does occur in the token, which are left to be evaluated
-   // in the normal way. For a token that is not a word, the same goes
-   // for the terminals that never match such tokens.
-   const TokenRec* pHdr = (const TokenRec*)pTokenRec;
-   const UINT nTokenFlags = pHdr->nCountFlags;
-   const std::vector<BYTE>& pattern =
-      (nTokenFlags & (TKF_FAST | TKF_EMPTY_WORD)) ? this->m_prefillWord : this->m_prefillNonword;
-   if (pattern.empty() || !(nTokenFlags & (TKF_FAST | TKF_EMPTY_WORD | TKF_NONWORD)))
-      return;
-   std::vector<BYTE> fill(pattern);
-   const UINT nLits = (UINT)this->m_litStart.size();
-   // Leave the terminals of a literal that occurs in the token alone
-   UINT nCount = (nTokenFlags & TKF_FAST) ? (nTokenFlags & 0xFFFFu) : 0;
-   const MeaningRec* pm = (const MeaningRec*)(pTokenRec + sizeof(TokenRec));
-   for (UINT i = 0; i <= nCount; i++) {
-      UINT nLit = i == 0 ? pHdr->nFormId : pm[i - 1].nLemmaId;
-      if (!nLit || nLit + 1 >= nLits)
-         continue;
-      for (UINT k = this->m_litStart[nLit]; k < this->m_litStart[nLit + 1]; k++) {
-         UINT t = this->m_litTerminals[k];
-         fill[t >> 2] &= (BYTE)~(3u << ((t & 3) << 1));
-      }
-   }
-   // As elsewhere, bits are only ever set in a matching cache, and to
-   // the same values by all threads that may be working on the same token
-   for (size_t i = 0; i < fill.size(); i++)
-      abCache[i] |= fill[i];
-   // The entry of terminal 0, which does not exist,
-   // tells that the cache has been prefilled
-   abCache[0] |= 3;
-}
-
-static inline BOOL defaultMatchMeaning(const TerminalSpec* pSpec,
-   const MeaningRec& m, const MatchMasks& mk)
-{
-   // Mirrors the feature bit logic of WordMatchers.matcher_default()
-   // in binparser.py
-   if (m.nFlags & MF_NO_BEYGING) {
-      if (m.nFlags & MF_IS_LO_SO)
-         // Adjective or verb abbreviation: matches irrespective of variants
-         return true;
-      if (m.nFlags & MF_IS_NOUN)
-         // Noun abbreviation: check gender, permit singular forms only
-         return (pSpec->nFbits & (mk.genders | mk.number) & ~(m.nFbits | mk.et)) == 0;
-      return pSpec->nFbits == 0;
-   }
-   return (pSpec->nFbits & ~m.nFbits) == 0;
-}
-
-static BOOL verbMatchMeaning(const TerminalSpec* pSpec,
-   const MeaningRec& m, const MatchMasks& mk)
-{
-   // Mirrors BIN_Token.verb_matches() in binparser.py: does a verb
-   // terminal (so_...) match a meaning of a verb? T has a bit for each
-   // variant of the terminal, and F a bit for each variant whose BÍN
-   // string occurs in the inflection string of the verb. What the Python
-   // method asks other methods about the lemma of the verb has been asked
-   // in advance, and is in the meaning record (see _verb_profile()).
-   // The order of the tests is that of the Python method.
-   const UINT64 T = pSpec->nFbits;
-   const UINT64 F = m.nFbits;
-   const UINT nFlags = pSpec->nExtra;
-   if (T & mk.subj) {
-      // A verb whose subject is not in the nominative case
-      // ('mig langar', 'Páli þykir')
-      if ((T & mk.nh) && !(F & mk.nh))
-         return false;
-      if (T & mk.mm)
-         // For subj_mm, nothing but the middle voice matters
-         return (F & mk.mm) != 0;
-      if ((T & mk.gm) && !(F & mk.gm))
-         return false;
-      if ((T & mk.et) && !(F & mk.et))
-         return false;
-      if ((T & mk.ft) && !(F & mk.ft))
-         return false;
-      if (F & mk.expl)
-         // No expletive forms for subj terminals
-         return false;
-      const BOOL bFormLh = (F & mk.lhpt) != 0;
-      if (T & mk.lhpt)
-         // Subject kind 0 is 'lhþt'
-         return bFormLh && (m.nSubjects & 1u) != 0;
-      if (bFormLh)
-         return false;
-      const BOOL bFormSagnb = (F & mk.sagnb) != 0;
-      if (nFlags & SF_NONE) {
-         if (((T & mk.sagnb) != 0) != bFormSagnb)
-            return false;
-         // Subject kind 1 is 'none'
-         return (m.nSubjects & 2u) != 0;
-      }
-      if (bFormSagnb && !(T & mk.sagnb))
-         return false;
-      if ((T & mk.op) && (m.nVerbFlags & VF_CANNOT_BE_IMPERSONAL))
-         return false;
-      if (nFlags & SF_SUBJ_NARGS) {
-         // so_1_þf_subj_op_þgf: one argument, in the given case
-         if (nFlags & SF_SUBJ_LAST_EF)
-            // A genitive subject is not combined with an object
-            return false;
-         if (!((m.nArgsPlain >> ((pSpec->nMask >> 8) & 0xFFu)) & 1u))
-            return false;
-      }
-      // Finally, the subject case, which is the last variant of the terminal
-      return ((m.nSubjects >> ((pSpec->nMask >> 16) & 0xFFu)) & 1u) != 0;
-   }
-   // Not a subj terminal
-   if (m.nVerbFlags & VF_STRICTLY_IMPERSONAL)
-      return false;
-   if ((T & mk.expl) && !(F & mk.expl))
-      return false;
-   if ((T & mk.et) && (F & mk.ft))
-      return false;
-   if ((T & mk.ft) && (F & mk.et))
-      return false;
-   if (T & mk.verbVariants & ~F)
-      // The terminal has a variant (person, mood, voice, etc.)
-      // that the verb form does not have
-      return false;
-   if (F & mk.restrictive & ~T)
-      // The verb form has a variant that must be
-      // explicitly present in the terminal, but is not
-      return false;
-   if ((T & mk.lhpt) && (F & mk.vb) && !(T & mk.vb))
-      // Only the strong declension of the past participle, unless
-      // the weak one is asked for
-      return false;
-   if ((T & mk.bh) && (m.nVerbFlags & VF_ST))
-      // Not the clipped imperative
-      return false;
-   if (!(nFlags & SF_HAS_NARGS)) {
-      // No number of arguments in the terminal: all verbs match,
-      // except that a past participle terminal can specify a case
-      if ((T & mk.lhpt) && (T & mk.cases & ~F))
-         return false;
-      return true;
-   }
-   // Can the verb take arguments in the cases that the terminal has?
-   if ((m.nArgs >> (pSpec->nMask & 0xFFu)) & 1u)
-      return true;
-   // An unknown verb can match a terminal without arguments
-   return (nFlags & SF_NO_CASES) && (m.nVerbFlags & VF_UNKNOWN);
-}
-
-BOOL Parser::evalMatch(const TerminalSpec* pSpec, const BYTE* pTokenRec,
-   const MatchMasks& mk)
-{
-   // Native token/terminal matching. This function mirrors, exactly,
-   // the semantics of the corresponding Python matchers in binparser.py
-   // for the terminal kinds that are encoded natively; parity between
-   // the two implementations is asserted by tests (and can be verified
-   // at run-time via the parity mode).
-   const TokenRec* pHdr = (const TokenRec*)pTokenRec;
-   const UINT nKind = pSpec->nKindFlags & 0xFFu;
-   if (nKind == T_TEXT)
-      // Strong literal without category: pure token text identity,
-      // valid for all token kinds (mirrors shortcut_match)
-      return pHdr->nFormId != 0 && pHdr->nFormId == pSpec->nLitId;
-   if (pHdr->nCountFlags & TKF_EMPTY_WORD)
-      // Unknown word without BÍN meanings: per BIN_Token.matches_WORD(),
-      // only a no_..._et_hk terminal without 'gr' can match natively
-      // (sérnafn terminals are T_PYTHON and don't reach this point)
-      return nKind == T_CAT_NOUN && (pSpec->nKindFlags & TF_MATCHES_EMPTY) != 0;
-   if (nKind == T_TEXT_CAT && pHdr->nFormId != pSpec->nLitId)
-      // Strong literal with category: the token text must be identical
-      return false;
-   const UINT n = pHdr->nCountFlags & 0xFFFFu;
-   const MeaningRec* pm = (const MeaningRec*)(pTokenRec + sizeof(TokenRec));
-   for (UINT i = 0; i < n; i++) {
-      const MeaningRec& m = pm[i];
-      switch (nKind) {
-         case T_TEXT_CAT:
-            // Token text already matched: require the specified category
-            if (m.nCatId == pSpec->nCatId)
-               return true;
-            break;
-         case T_LEMMA:
-            // Lemma literal: interned lemma identity, optional category,
-            // then default matcher logic, then the middle voice exclusion
-            // for verb lemma literals (matcher_lemma_literal)
-            if (m.nLemmaId != 0 && m.nLemmaId == pSpec->nLitId
-               && (pSpec->nCatId == 0 || m.nCatId == pSpec->nCatId)
-               && defaultMatchMeaning(pSpec, m, mk)
-               && (!(pSpec->nKindFlags & TF_MM_EXCLUDE) || !(m.nFbits & mk.mm)))
-               return true;
-            break;
-         case T_CAT_DEFAULT:
-            if (m.nMappedCatId == pSpec->nCatId
-               && defaultMatchMeaning(pSpec, m, mk))
-               return true;
-            break;
-         case T_CAT_MASK:
-            // abfn/pfn: masked feature bit test (matcher_abfn/matcher_pfn)
-            if (m.nCatId == pSpec->nCatId
-               && (pSpec->nFbits & pSpec->nMask & ~m.nFbits) == 0)
-               return true;
-            break;
-         case T_CAT_FIRST:
-            // töl: category only, variants don't disqualify (matcher_töl)
-            if (m.nMappedCatId == pSpec->nCatId)
-               return true;
-            break;
-         case T_CAT_NOUN:
-            // no_...: mirrors matcher_no()
-            if (!(m.nFlags & MF_IS_NOUN))
-               break;
-            if (pSpec->nKindFlags & TF_ABBREV) {
-               // no_abbrev: only match meanings without inflection info
-               if (m.nFlags & MF_NO_BEYGING)
-                  return true;
-               break;
-            }
-            if (m.nFlags & MF_NAME_FL)
-               // Person/family names are only matched by person terminals
-               break;
-            if (m.nFlags & MF_NO_BEYGING) {
-               // No case/number info (probably a foreign word):
-               // check gender only, and don't match a demand for
-               // the definite article ('gr')
-               if ((pSpec->nFbits & mk.genders & ~m.nFbits) == 0
-                  && (pSpec->nFbits & mk.gr) == 0)
-                  return true;
-            }
-            else {
-               if ((pSpec->nFbits & ~m.nFbits) == 0)
-                  return true;
-            }
-            break;
-         case T_CAT_LO:
-            // lo_... without ending constraints (matcher_lo)
-            if (m.nCatId != pSpec->nCatId)
-               break;
-            if ((pSpec->nKindFlags & TF_SCASE) && !((m.nSubjects >> pSpec->nExtra) & 1u))
-               // The terminal demands an adjective that can take a subject
-               // in a particular case, and this one can not
-               break;
-            // Abbreviations match regardless of variants
-            if ((m.nFlags & MF_NO_BEYGING) || (pSpec->nFbits & ~m.nFbits) == 0)
-               return true;
-            break;
-         case T_CAT_SO:
-            // so_...: mirrors matcher_so()
-            if (m.nCatId != pSpec->nCatId)
-               break;
-            if (m.nFlags & MF_NO_BEYGING) {
-               // An abbreviated verb matches all forms
-               // except the present participle
-               if ((pSpec->nFbits & mk.lhnt) != mk.lhnt)
-                  return true;
-               break;
-            }
-            if (verbMatchMeaning(pSpec, m, mk))
-               return true;
-            break;
-         case T_CAT_AO:
-            // ao_... without ending constraints (matcher_ao)
-            if (m.nCatId == pSpec->nCatId
-               && (pSpec->nFbits & ~m.nFbits) == 0)
-               return true;
-            break;
-         default:
-            break;
-      }
-   }
-   return false;
 }
 
 BYTE* Parser::allocCache(UINT nHandle, UINT nToken, BOOL* pbNeedRelease)
@@ -1365,7 +937,7 @@ BYTE* Parser::allocCache(UINT nHandle, UINT nToken, BOOL* pbNeedRelease)
    // terminal (which are numbered from 1), followed by the lookahead
    // cache, which has two bits for each class of nonterminals
    // (see Column::matches() and Column::canStart())
-   UINT nSize = Parser::matchCacheSize(this->getNumTerminals()) +
+   UINT nSize = Matcher::cacheSize(this->getNumTerminals()) +
       (this->m_pGrammar->getNumClasses() + 3) / 4;
    BYTE* abCache = NULL;
    *pbNeedRelease = false;
@@ -1929,7 +1501,6 @@ void Parser::reportAllocs(void)
    printf("NodeDict lookups: %6s %8d\n", "", NodeDict::acLookups.numAllocs());
    printf("Matching calls  : %6s %8d\n", "", Column::acMatches.numAllocs());
    printf("...thereof native: %5s %8d\n", "", Column::acNativeMatches.numAllocs());
-   printf("MatchingTables  : %6d %8d\n", acMatchingTables.getBalance(), acMatchingTables.numAllocs());
 }
 
 
@@ -1943,6 +1514,7 @@ void printAllocationReport(void)
    Grammar::reportAllocs();
    Node::reportAllocs();
    Parser::reportAllocs();
+   Matcher::reportAllocs();
    BlockPool::reportAllocs();
    fflush(stdout);
 }
@@ -2010,13 +1582,14 @@ void setMatchingTable(Parser* pParser, const BYTE* pSpecs, UINT nSpecs,
 {
    if (!pParser)
       return;
+   Matcher& matcher = pParser->getMatcher();
    try {
-      pParser->setMatchingTable(pSpecs, nSpecs, fpMeanings, pMasks, bParity);
+      matcher.setTable(pSpecs, nSpecs, fpMeanings, pMasks, bParity);
    }
    catch (...) {
       // See note in newGrammar(); out of memory here simply means
       // no native matching table, i.e. Python matching throughout
-      pParser->setMatchingTable(NULL, 0, NULL, NULL, false);
+      matcher.setTable(NULL, 0, NULL, NULL, false);
    }
 }
 
@@ -2049,7 +1622,7 @@ void setReducerTables(Parser* pParser,
 
 UINT getParityMismatches(Parser* pParser)
 {
-   return pParser ? pParser->getParityMismatches() : 0;
+   return pParser ? pParser->getMatcher().getParityMismatches() : 0;
 }
 
 void setLookahead(Parser* pParser, BOOL bLookahead)
@@ -2063,7 +1636,7 @@ INT nativeMatch(Parser* pParser, const BYTE* pTokenRec, UINT nTerminal)
    if (!pParser || !pTokenRec)
       return -1;
    BOOL b;
-   if (!pParser->matchNatively(nTerminal, pTokenRec, b))
+   if (!pParser->getMatcher().match(nTerminal, pTokenRec, b))
       return -1;
    return b ? 1 : 0;
 }
@@ -2073,7 +1646,7 @@ void prefillMatchCache(Parser* pParser, BYTE* abCache, const BYTE* pTokenRec)
    if (!pParser || !abCache || !pTokenRec)
       return;
    try {
-      pParser->prefillCache(abCache, pTokenRec);
+      pParser->getMatcher().prefill(abCache, pTokenRec);
    }
    catch (...) {
       // See note in newGrammar()

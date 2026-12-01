@@ -224,6 +224,7 @@ ffibuilder.set_source(
         "src/reynir/ememory.cpp",
         "src/reynir/egrammar.cpp",
         "src/reynir/eforest.cpp",
+        "src/reynir/ematcher.cpp",
         "src/reynir/ereducer.cpp",
     ],
     extra_compile_args=extra_compile_args,
