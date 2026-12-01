@@ -41,10 +41,13 @@
 #include <new>
 
 
-// Assert macro. The assertions are enabled in DEBUG builds (which also
-// write a trace of the parse to stdout), or - without the trace - by
-// defining EPARSER_ASSERT. Note that NDEBUG must not be defined in
-// either case; Python's default compiler flags do define it.
+// Define DEBUG, here or with -DDEBUG, for a build that writes a trace of
+// what it does to stdout: of each parse, and of the reading of a grammar.
+// #define DEBUG
+
+// Assert macro. The assertions are enabled in DEBUG builds, or - without
+// the trace - by defining EPARSER_ASSERT. Note that NDEBUG must not be
+// defined in either case; Python's default compiler flags do define it.
 #if defined(DEBUG) || defined(EPARSER_ASSERT)
    #define ASSERT(x) assert(x)
 #else
