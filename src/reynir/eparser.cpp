@@ -54,6 +54,101 @@
 #include "eparser.h"
 
 
+// The most blocks of the shared pool that are kept when they are free
+// (16 MB). A sentence of 20 tokens typically needs 25 to 30 blocks.
+static const UINT MAX_FREE_BLOCKS = 256;
+
+// The memory that the free arrays of the columns of a parser may
+// occupy, at most (see Parser::m_colPool)
+static const size_t MAX_FREE_COLUMN_BYTES = 8 * 1024 * 1024;
+
+// For functions that are called from the hot path of the parser, but
+// seldom: keeping them out of line keeps the hot path small
+#if defined(_MSC_VER)
+#define NOINLINE __declspec(noinline)
+#else
+#define NOINLINE __attribute__((noinline))
+#endif
+
+BlockPool::~BlockPool(void)
+{
+   this->trim(0);
+}
+
+NOINLINE void* BlockPool::alloc(void)
+{
+   Link* p;
+   {
+      std::lock_guard<std::mutex> lock(this->m_mutex);
+      p = this->m_pFree;
+      if (p) {
+         this->m_pFree = p->pNext;
+         this->m_nFree--;
+      }
+   }
+   void* pv = (void*)p;
+   if (!pv) {
+      pv = ::operator new(this->m_nSize);
+      this->m_ac++;
+   }
+#if defined(DEBUG) || defined(EPARSER_ASSERT)
+   // A block is not initialized, whether it is new or has been used
+   // before. Fill it with a pattern, so that code that assumes memory
+   // from the heap to be zeroed (as it mostly is when it comes fresh
+   // from the operating system) fails in a build with assertions.
+   memset(pv, 0xA5, this->m_nSize);
+#endif
+   return pv;
+}
+
+NOINLINE void BlockPool::release(void* pv)
+{
+   Link* p = (Link*)pv;
+   {
+      std::lock_guard<std::mutex> lock(this->m_mutex);
+      if (this->m_nFree < this->m_nMaxFree) {
+         p->pNext = this->m_pFree;
+         this->m_pFree = p;
+         this->m_nFree++;
+         return;
+      }
+   }
+   ::operator delete(pv);
+   this->m_ac--;
+}
+
+void BlockPool::trim(UINT nKeep)
+{
+   for (;;) {
+      Link* p;
+      {
+         std::lock_guard<std::mutex> lock(this->m_mutex);
+         if (this->m_nFree <= nKeep)
+            return;
+         p = this->m_pFree;
+         this->m_pFree = p->pNext;
+         this->m_nFree--;
+      }
+      ::operator delete((void*)p);
+      this->m_ac--;
+   }
+}
+
+UINT BlockPool::numFree(void)
+{
+   std::lock_guard<std::mutex> lock(this->m_mutex);
+   return this->m_nFree;
+}
+
+BlockPool& BlockPool::shared(void)
+{
+   // The pool is never deleted: a forest may be deleted at any time,
+   // also while the process is shutting down
+   static BlockPool* pPool = new BlockPool(BlockPool::BLOCK_SIZE, MAX_FREE_BLOCKS);
+   return *pPool;
+}
+
+
 // Local implementation classes
 
 
@@ -692,8 +787,10 @@ void Production::setNext(Production* p)
 }
 
 
-// States are allocated in chunks, rather than individually
-static const UINT CHUNK_SIZE = 2048 * sizeof(State);
+// States are allocated in chunks, rather than individually.
+// A chunk is a block of the shared pool (see BlockPool).
+static const UINT CHUNK_SIZE = (UINT)
+   ((BlockPool::BLOCK_SIZE - 4 * sizeof(void*)) / sizeof(State) * sizeof(State));
 
 struct StateChunk {
 
@@ -718,18 +815,26 @@ struct StateChunk {
 
 };
 
+static_assert(sizeof(StateChunk) <= BlockPool::BLOCK_SIZE,
+   "A chunk of states must fit in a block of the shared pool");
+
 static AllocCounter acChunks;
+
+static NOINLINE StateChunk* addChunk(StateChunk*& pChunkHead)
+{
+   // Put a new chunk at the head of the list of chunks
+   pChunkHead = new (BlockPool::shared().alloc()) StateChunk(pChunkHead);
+   acChunks++;
+   return pChunkHead;
+}
 
 void* operator new(size_t nBytes, StateChunk*& pChunkHead)
 {
    ASSERT(nBytes == sizeof(State));
    // Allocate a new place for a state in a state chunk
    StateChunk* p = pChunkHead;
-   if (!p || (p->m_nIndex + nBytes >= CHUNK_SIZE)) {
-      StateChunk* pNew = new StateChunk(p);
-      acChunks++;
-      pChunkHead = p = pNew;
-   }
+   if (!p || (p->m_nIndex + nBytes >= CHUNK_SIZE))
+      p = addChunk(pChunkHead);
    void* pPlace = (void*)(p->m_ast + p->m_nIndex);
    p->m_nIndex += (UINT)nBytes;
    p->m_nAllocs++;
@@ -750,12 +855,14 @@ static void freeStates(StateChunk*& pChunkHead)
    // resources of their own (the tree nodes that they point to are
    // owned by the Forest), so they are not destroyed one by one.
    UINT nAllocs = 0, nDiscarded = 0;
+   BlockPool& pool = BlockPool::shared();
    StateChunk* pChunk = pChunkHead;
    while (pChunk) {
       StateChunk* pNext = pChunk->m_pNext;
       nAllocs += pChunk->m_nAllocs;
       nDiscarded += pChunk->m_nDiscarded;
-      delete pChunk;
+      // (A chunk has nothing to destroy)
+      pool.release((void*)pChunk);
       acChunks--;
       pChunk = pNext;
    }
@@ -836,11 +943,13 @@ Column::Column(Parser* pParser, UINT nToken)
    Column::ac++;
    ASSERT(this->m_pMatchingFunc != NULL);
    UINT nNonterminals = pParser->getNumNonterminals();
-   // Allocate the array of linked lists by nonterminal at prod[dot],
-   // leaving it uninitialized, and clear the bitmap of elements in use
-   this->m_pNtStates = new State* [nNonterminals];
+   // Obtain the array of linked lists by nonterminal at prod[dot],
+   // leaving it uninitialized, and clear the bitmap of elements in use,
+   // which follows it in the same block
+   this->m_pNtStates = (State**)pParser->getColumnPool().alloc();
    UINT nWords = (nNonterminals + 63) / 64;
-   this->m_pNtUsed = new UINT64 [nWords];
+   this->m_pNtUsed = (UINT64*)
+      ((BYTE*)this->m_pNtStates + Parser::columnArraySize(nNonterminals));
    memset(this->m_pNtUsed, 0, nWords * sizeof(UINT64));
 }
 
@@ -848,9 +957,9 @@ Column::~Column(void)
 {
    // The states of the column are not destroyed here;
    // their storage is released in freeStates()
-   // Delete array of linked lists by nonterminal at prod[dot]
-   delete [] this->m_pNtStates;
-   delete [] this->m_pNtUsed;
+   // Release the array of linked lists by nonterminal at prod[dot],
+   // and the bitmap that follows it
+   this->m_pParser->getColumnPool().release((void*)this->m_pNtStates);
    // Delete matching cache and seen array, if still allocated
    this->stopParse();
    Column::ac--;
@@ -1723,7 +1832,8 @@ void NodeDict::reset(void)
 Parser::Parser(Grammar* p, MatchingFunc pMatchingFunc, AllocFunc pAllocFunc)
    : m_pGrammar(p), m_pMatchingFunc(pMatchingFunc), m_pAllocFunc(pAllocFunc),
       m_pSpecs(NULL), m_nSpecs(0), m_pMeaningsFunc(NULL),
-      m_bParity(false), m_nParityMismatches(0), m_bLookahead(true)
+      m_bParity(false), m_nParityMismatches(0), m_bLookahead(true),
+      m_colPool(Parser::columnBlockSize(p), Parser::maxFreeColumns(p))
 {
    ASSERT(this->m_pGrammar != NULL);
    ASSERT(this->m_pMatchingFunc != NULL);
@@ -1731,8 +1841,36 @@ Parser::Parser(Grammar* p, MatchingFunc pMatchingFunc, AllocFunc pAllocFunc)
    memset(&this->m_rt, 0, sizeof(ReducerTables));
 }
 
+size_t Parser::columnArraySize(UINT nNonterminals)
+{
+   // The size of an array of a pointer for each nonterminal, rounded up
+   // so that an array of 64-bit words can follow it
+   size_t nBytes = (size_t)nNonterminals * sizeof(State*);
+   return (nBytes + sizeof(UINT64) - 1) & ~(sizeof(UINT64) - 1);
+}
+
+size_t Parser::columnBlockSize(Grammar* pGrammar)
+{
+   // The size of the block of a column: a pointer for each nonterminal,
+   // and a bit for each nonterminal in whole 64-bit words
+   UINT nNonterminals = pGrammar ? pGrammar->getNumNonterminals() : 0;
+   return Parser::columnArraySize(nNonterminals) +
+      ((size_t)nNonterminals + 63) / 64 * sizeof(UINT64);
+}
+
+UINT Parser::maxFreeColumns(Grammar* pGrammar)
+{
+   // The number of free blocks of columns to keep
+   size_t n = MAX_FREE_COLUMN_BYTES / (Parser::columnBlockSize(pGrammar) + 1);
+   return n < 16 ? 16 : (n > 1024 ? 1024 : (UINT)n);
+}
+
 Parser::~Parser(void)
 {
+   // A program that deletes its parser wants its memory back: return
+   // the free blocks of the shared pool to the heap as well (those of
+   // the columns go with m_colPool). Other parsers obtain them anew.
+   BlockPool::shared().trim(0);
    this->setReducerTables(NULL);
    if (this->m_pSpecs) {
       delete [] this->m_pSpecs;
@@ -2356,7 +2494,8 @@ Node* Parser::parse(UINT nHandle, INT iStartNt, UINT* pnErrorToken,
    // (which can have hundreds of elements in a column) for every
    // state that has a nonterminal at the dot. The array is all NULLs
    // between columns; only the entries used are reset after each column.
-   HNode** ppHByNt = new HNode* [nNumNonterminals];
+   // (A block of a column has room for a pointer per nonterminal)
+   HNode** ppHByNt = (HNode**)this->m_colPool.alloc();
    memset(ppHByNt, 0, nNumNonterminals * sizeof(HNode*));
 
 #ifdef DEBUG
@@ -2594,7 +2733,7 @@ Node* Parser::parse(UINT nHandle, INT iStartNt, UINT* pnErrorToken,
 
    // Cleanup
    delete[] pbNtFlags;
-   delete[] ppHByNt;
+   this->m_colPool.release((void*)ppHByNt);
    for (i = 0; i < nTokens + 1; i++)
       delete pCol[i];
    delete [] pCol;
@@ -2677,6 +2816,12 @@ void AllocReporter::report(void) const
    printf("States          : %6d %8d\n", State::ac.getBalance(), State::ac.numAllocs());
    printf("...discarded    : %6s %8d\n", "", nDiscardedStates.load(std::memory_order_relaxed));
    printf("StateChunks     : %6d %8d\n", acChunks.getBalance(), acChunks.numAllocs());
+   // The blocks of the shared pool: those that it holds (free or in
+   // use) and that it has ever obtained from the heap; and those that
+   // are free
+   BlockPool& pool = BlockPool::shared();
+   printf("Pooled blocks   : %6d %8d\n", pool.numHeld(), pool.numObtained());
+   printf("Free blocks     : %6s %8d\n", "", pool.numFree());
    printf("Columns         : %6d %8d\n", Column::ac.getBalance(), Column::ac.numAllocs());
    printf("HNodes          : %6d %8d\n", HNode::ac.getBalance(), HNode::ac.numAllocs());
    printf("NodeDict lookups: %6s %8d\n", "", NodeDict::acLookups.numAllocs());

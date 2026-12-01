@@ -47,6 +47,7 @@
 #include <wchar.h>
 #include <new>
 #include <atomic>
+#include <mutex>
 #include <vector>
 
 
@@ -133,6 +134,79 @@ public:
       { return this->m_nFrees.load(std::memory_order_relaxed); }
    INT getBalance(void) const
       { return (INT)(this->numAllocs() - this->numFrees()); }
+
+};
+
+
+class BlockPool {
+
+   // A pool of blocks of memory, all of the same size, that are kept
+   // between parses.
+
+   // A parse needs a few megabytes of working memory - for its states,
+   // for the nodes of the parse forest, and an array of a pointer per
+   // nonterminal for every column - and all of it is released again
+   // within milliseconds. If that memory comes from the heap each time,
+   // and goes back to it, the C library may return it to the operating
+   // system in between (glibc does so when more than 128 KB is free at
+   // the top of the heap), and every page is then faulted in anew by the
+   // next parse. Whether that happens depends on what else is on the
+   // heap of the process, so the same program could parse at a different
+   // speed from one run to the next, by up to a quarter of the time
+   // spent in the parser core.
+
+   // The blocks are not initialized, neither when they are new nor when
+   // they are handed out again. The pool is shared by all threads; up to
+   // nMaxFree blocks are kept, and the rest go back to the heap.
+
+private:
+
+   struct Link {
+      Link* pNext;
+   };
+
+   std::mutex m_mutex;
+   Link* m_pFree;       // The blocks that are free, most recently released first
+   size_t m_nSize;      // The size of each block, in bytes
+   UINT m_nFree;        // The number of free blocks
+   UINT m_nMaxFree;     // The maximum number of free blocks to keep
+   // Statistics: the blocks obtained from the heap and returned to it
+   AllocCounter m_ac;
+
+   BlockPool(const BlockPool&);
+   BlockPool& operator=(const BlockPool&);
+
+public:
+
+   // The size of the blocks of the pool that is shared by all parsers
+   static const size_t BLOCK_SIZE = 64 * 1024;
+
+   BlockPool(size_t nSize, UINT nMaxFree)
+      : m_pFree(NULL), m_nSize(nSize < sizeof(Link) ? sizeof(Link) : nSize),
+         m_nFree(0), m_nMaxFree(nMaxFree)
+      { }
+   ~BlockPool(void);
+
+   size_t getSize(void) const
+      { return this->m_nSize; }
+
+   // Obtain a block, from the pool or else from the heap
+   void* alloc(void);
+   // Hand a block back
+   void release(void*);
+   // Return free blocks to the heap until at most nKeep are left
+   void trim(UINT nKeep);
+   // The number of free blocks
+   UINT numFree(void);
+   // The number of blocks that the pool has obtained from the heap and
+   // not returned to it (free or in use), and that it has ever obtained
+   INT numHeld(void) const
+      { return this->m_ac.getBalance(); }
+   UINT numObtained(void) const
+      { return this->m_ac.numAllocs(); }
+
+   // The pool of blocks of BLOCK_SIZE bytes that all parsers share
+   static BlockPool& shared(void);
 
 };
 
@@ -478,12 +552,16 @@ class Forest {
 
 private:
 
-   static const UINT SLAB_ITEMS = 8 * 1024; // 64 KB on a 64-bit platform
+   // A slab is a block of the shared pool (see BlockPool)
+   static const UINT SLAB_ITEMS = (UINT)(BlockPool::BLOCK_SIZE / sizeof(void*)) - 1;
 
    struct Slab {
       Slab* pNext;
       void* aStorage[SLAB_ITEMS];   // Pointer-aligned storage
    };
+
+   static_assert(sizeof(Slab) == BlockPool::BLOCK_SIZE,
+      "A slab of a forest must be a block of the shared pool");
 
    // A block of storage that is too large for a slab
    struct Large {
@@ -499,7 +577,7 @@ private:
 
    void addSlab(void)
       {
-         Slab* pSlab = new Slab;
+         Slab* pSlab = (Slab*)BlockPool::shared().alloc();
          pSlab->pNext = this->m_pSlabs;
          this->m_pSlabs = pSlab;
          this->m_pFree = (BYTE*)pSlab->aStorage;
@@ -515,10 +593,11 @@ public:
 
    ~Forest(void)
       {
+         BlockPool& pool = BlockPool::shared();
          Slab* p = this->m_pSlabs;
          while (p) {
             Slab* pNext = p->pNext;
-            delete p;
+            pool.release((void*)p);
             p = pNext;
          }
          Large* pl = this->m_pLarge;
@@ -837,6 +916,11 @@ private:
    // Is the lookahead filter in use?
    BOOL m_bLookahead;
 
+   // The pool of the arrays of a pointer per nonterminal that each
+   // column of a parse needs, each followed by a bitmap of a bit per
+   // nonterminal (see Column, and BlockPool)
+   BlockPool m_colPool;
+
    // Add a state to a column, or to the list of states to be scanned
    void pushNew(State*, Column*, State*& pQ);
    void push(UINT nHandle, State*, Column*, State*& pQ, StateChunk*, StateSet&);
@@ -854,6 +938,10 @@ private:
    static UINT matchCacheSize(UINT nTerminals)
       { return (nTerminals + 1 + 3) / 4; }
 
+   static size_t columnArraySize(UINT nNonterminals);
+   static size_t columnBlockSize(Grammar*);
+   static UINT maxFreeColumns(Grammar*);
+
 protected:
 
 public:
@@ -869,6 +957,8 @@ public:
       { return this->m_pMatchingFunc; }
    Grammar* getGrammar(void) const
       { return this->m_pGrammar; }
+   BlockPool& getColumnPool(void)
+      { return this->m_colPool; }
 
    // Native matching support
    void setMatchingTable(const BYTE* pSpecs, UINT nSpecs,

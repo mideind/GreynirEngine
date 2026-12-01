@@ -1,7 +1,8 @@
 # Performance of the C++ Earley-Scott core
 
 Status: IMPLEMENTED (stages 1 to 5, and section 12) — 2026-11-11;
-section 8: findings only (its lookahead filter is implemented in stage 3)
+section 8: findings only (its lookahead filter is implemented in stage 3);
+section 13: IMPLEMENTED (the pool of blocks) — 2026-12-01, otherwise findings
 
 ## 0. Summary
 
@@ -23,7 +24,9 @@ token is seen, and makes a first pass over news text twice as fast again.
 Section 11 (stage 5) is about tokenization and other work outside the
 core, and makes a warm parse a quarter faster. Section 12 records where
 the core spends its time after all this, and a small change that follows
-from it.
+from it. Section 13 is about the memory that a parse uses: the same
+program could parse up to a tenth slower in one run than in the next,
+depending on where its memory happened to lie, and no longer does.
 
 Stages 1 and 2 taken together, on the machine where stage 2 was done:
 
@@ -1249,3 +1252,215 @@ is as before, as it mostly consists of tokens that are new.
   core, the matching and the reducer and the news sentences in a build
   with AddressSanitizer, UndefinedBehaviorSanitizer and the assertions of
   the core; ruff and mypy; the tests of GreynirCorrect.
+
+## 13. The memory of a parse, and why 4.2.0 measured slower
+
+Status: IMPLEMENTED (the pool of blocks) — 2026-12-01; the rest is findings
+
+### The question
+
+Release 4.2.0 measured 7% slower than 4.1.0 on a warm pass over the 1,000
+news sentences (1.69 s against 1.58 s), and the difference was put down to
+the new work outside the core: the noun/preposition callbacks, the scoring
+of "á", the static phrases. Looked at closely, the 7% was three things,
+and that explanation was mostly wrong:
+
+* **Work that was added**, 6%. It is in the table below.
+* **Page faults** in the core, which cost from nothing to 0.17 s more
+  (10% of the pass) from one process to the next. 4.1.0 is exposed to
+  them as well, but was never hit in these runs.
+* **The Python version**, 2%: the figure for 4.1.0 was from Python 3.15
+  and the one for 4.2.0 from Python 3.14, which is 0.03 s slower on
+  this pass, all of it outside the core.
+
+With the three held apart (the same Python, one P-core of an i5-13500,
+and glibc told not to return memory to the operating system, see below),
+a warm pass over the 1,000 sentences divides as follows:
+
+| Part | 4.1.0 | 4.2.0 | Change | Comes with |
+|---|---|---|---|---|
+| Core (`earleyParseEx()`) | 0.619 s | 0.643 s | +0.024 | the larger grammar (+0.011), and 14 more sentences that parse to the end |
+| C++ reducer, first phase (`reduceStart()`) | 0.085 s | 0.087 s | +0.002 | |
+| C++ reducer, second phase (`reduceFinish()`) | 0.099 s | 0.130 s | +0.031 | the head noun of a noun phrase |
+| Preposition bonus callbacks | 0.029 s | 0.049 s | +0.020 | the noun/preposition bonus (7,900 calls became 13,800) |
+| Particle bonus callbacks | 0.004 s | 0.004 s | | |
+| Scoring of terminals in Python | 0.075 s | 0.078 s | +0.003 | |
+| Everything else | 0.645 s | 0.658 s | +0.013 | names: the position of a token, the static phrases |
+| Whole pass | 1.555 s | 1.649 s | +0.094 | |
+
+The work on the head noun of a noun phrase is thus over half of the
+increase, and the scoring of "á" and the static phrases are next to
+nothing (the adjustment for "á" takes about 1 ms of the pass).
+
+### Page faults
+
+A parse needs a few megabytes of working memory and gives all of it back
+within milliseconds. Counted with a shim that records the calls to
+`malloc()` of 4 KB and more, a warm pass over the 1,000 sentences
+allocated 3.1 GB that way, 3 MB per sentence:
+
+| Allocation | Size | Per pass | Share |
+|---|---|---|---|
+| The array of a pointer per nonterminal of each column | 59,624 bytes | 19,967 | 38% |
+| Chunks of states | 98,328 bytes | 9,003 | 28% |
+| Slabs of the forest | 65,544 bytes | 12,591 | 27% |
+| The set of states, the node dictionary and all others | | 12,000 | 7% |
+
+glibc returns the top of the heap to the operating system when more than
+128 KB is free there, and takes it back, page by page, when the heap grows
+again. Whether the memory of a parse lies at the top of the heap depends
+on what else the process has allocated, and so on things that have nothing
+to do with parsing: the addresses that the kernel picks for the process,
+or the size of its environment. A warm pass of 4.2.0 took from 300 to
+170,000 minor page faults, at about 1 µs each, and the core from 0.64 s to
+0.81 s:
+
+| Ten processes, one after the other | Core, warm | Page faults |
+|---|---|---|
+| The commit before the work on names | 0.625 to 0.635 s | 280 to 7,600 |
+| The commit with the work on names | 0.643 to 0.731 s | up to 100,000 |
+| 4.2.0 | 0.642 to 0.753 s | |
+| 4.2.0, address randomization off | 0.644 to 0.649 s | |
+| 4.2.0, randomization off and the environment padded by 0 to 4 KB | 0.649 to 0.825 s | |
+
+The work on names changed no C++ at all. It only shifted what lies where
+on the heap. With `MALLOC_TRIM_THRESHOLD_` set high, every version is
+steady and takes no page faults, which is how the table of the parts above
+was measured. Transparent huge pages make no difference.
+
+### The change
+
+The three large kinds of allocation now come from pools of blocks that are
+kept between parses (`BlockPool` in `eparser.h`):
+
+* **The shared pool** has blocks of 64 KB, for the chunks of states and
+  the slabs of the forest, in all parsers and all threads. A chunk used to
+  be 96 KB and now has room for 1,364 states; a slab is as it was, less
+  one pointer. Up to 256 free blocks are kept (16 MB), and the rest go
+  back to the heap. A sentence of 20 tokens needs 25 to 30 blocks.
+* **Each parser has a pool** of the arrays of its columns, whose size
+  follows from the number of nonterminals in its grammar. The bitmap of
+  the column is in the same block, after the array, and the array of the
+  H set by nonterminal is a block of this pool too. Up to 8 MB is kept.
+* The pools are protected by a mutex, which a parse takes about a hundred
+  times. Throughput in threads on free-threaded Python is unchanged or a
+  little better (below).
+* When a parser is deleted (`Greynir.cleanup()`), its own pool goes with
+  it, and the free blocks of the shared pool are returned to the heap.
+* A block is never initialized, new or used. The code did not depend on
+  that before either, but memory fresh from the operating system is
+  zeroed, so a mistake could have gone unnoticed. In a build with the
+  assertions of the core (`-DEPARSER_ASSERT -UNDEBUG`), every block is
+  filled with a pattern when it is handed out.
+
+One thing to know for later work on the core: the first version of this
+was 4% slower in the core than the best case before, steadily. The cause
+was not memory but code. `operator new(size_t, StateChunk*&)` creates every
+state, and with the pool inlined into it, mutex and all, the compiler made
+worse code for the common case, where the chunk has room. With the rare
+case in a function of its own (`addChunk()`, marked `NOINLINE`), the
+difference is gone. Pooling the columns or the slabs alone was a small
+gain from the start.
+
+### Results
+
+Eight processes of 4.2.0 and eleven with the pools, default settings of
+glibc, 1,000 news sentences:
+
+| | Warm pass | Mean | Core | Page faults |
+|---|---|---|---|---|
+| 4.2.0 | 1.655 to 1.770 s | 1.695 s | 0.645 to 0.746 s | 310 to 113,000 |
+| With the pools | 1.654 to 1.687 s | 1.672 s | 0.653 to 0.663 s | 8 to 17 |
+
+The worst case is 5% faster and the mean 1.4%. The best case is half a
+percent slower than it was: against 4.2.0 with trimming of the heap turned
+off, the core takes 0.655 s where it took 0.646 s, which is what a
+hundred visits to a pool per parse cost. Obtaining and releasing the
+blocks of a parse in fewer visits would take some of that back. A first
+pass is the same as before (2.63 s), and `benchmarks/corpus.txt` is 2%
+faster (0.047 s against 0.048 s; the core 0.016 s against 0.017 s).
+
+In threads on free-threaded Python 3.14 (2,000 news sentences, one shared
+parser, sentences per second):
+
+| Threads | 1 | 2 | 4 | 8 | 16 |
+|---|---|---|---|---|---|
+| 4.2.0 | 535 | 1,000 | 1,805 | 2,730 | 3,460 |
+| With the pools | 536 | 1,017 | 1,850 | 2,820 | 3,560 |
+
+The peak of resident memory is unchanged (215 MB after the 1,000
+sentences). What is new is that the memory of the largest parse so far
+stays with the process, up to the limits above: after all 5,000 sentences
+of the sample, 293 MB are resident against 278 MB, with a peak of 285 MB
+before.
+
+### Verification
+
+* The parse forests of the 1,000 news sentences and of
+  `benchmarks/corpus.txt` are identical to those of 4.2.0, including the
+  order of the families (`bench_parse.py --digest`), also in the build
+  with assertions and blocks filled with a pattern.
+* `test/test_earley_core.py::test_block_pool`: a parse that is repeated
+  obtains nothing from the heap for its states and its forest, gives the
+  same forest, and leaves all blocks free; deleting the parser returns
+  them. The allocation report has two new lines, for the blocks that the
+  shared pool holds and those of them that are free.
+* The full test suite in the default mode, with
+  `GREYNIR_MATCHING_PARITY=1 GREYNIR_REDUCER_PARITY=1`, and on
+  free-threaded Python 3.14, also with `--parallel-threads=8`; the tests
+  of the core, the matching, the reducer and threads, and 300 news
+  sentences, in a build with AddressSanitizer, UndefinedBehaviorSanitizer
+  and the assertions of the core; ruff and mypy; the tests of
+  GreynirCorrect.
+
+### How to compare the speed of two versions
+
+Three things were wrong with the figures that started this, and each is
+easy to get wrong again:
+
+* Use the same Python for both. A fresh `uv sync` in a worktree takes
+  the newest one, which need not be that of the main checkout.
+* Run several processes of each, not several passes in one process. The
+  passes of a process agree to the millisecond, also when the process as
+  a whole is slow. To look at the work alone, without the effects of the
+  heap, set `MALLOC_TRIM_THRESHOLD_=1073741824
+  MALLOC_MMAP_THRESHOLD_=33554432`.
+* Pin the process to one core (`taskset -c 2`) on a machine with cores
+  of two kinds.
+
+Also, flags in `CXXFLAGS` replace those of the Python build, which has
+`-O3`: a build with only `-D` flags there is at `-O2`, and its core is 3%
+slower. Pass the flags of `sysconfig.get_config_var("CFLAGS")` along.
+
+### Looked at, and not done
+
+* **A cache of the preposition bonuses that outlives the sentence.** The
+  cache of `ParseForestReducer` lives for one sentence, where the C++
+  reducer seldom asks twice, so nearly every callback does the whole
+  lookup (4,779 of 4,950 for nouns). A prototype with a cache for the
+  process took the callbacks from 0.049 s to 0.009 s, 2.1% of the pass.
+  But that is the benchmark flattering itself, as a warm pass has the same
+  sentences as the pass before it. In text that has not been seen, the
+  key (a preposition and a verb or a noun, each as a token with a
+  terminal) had occurred before in 17% of the callbacks of the first
+  1,000 sentences of the sample, and in 45% of those of the fifth
+  thousand, by which time the cache had 42,000 entries and grew by eight
+  per sentence. The real gain is about 1%, for a cache that would also
+  have to notice when a derived class or a test replaces the functions
+  behind it. Not worth it. The same caution applies to anything that is
+  measured warm and keyed on pairs of words.
+* **The second phase of the C++ reducer**, which is 30% slower in 4.2.0.
+  With callgrind (collecting inside `reduceFinish()` only, 150 sentences),
+  its own instructions went from 166 to 210 million and those of
+  `malloc()` and `free()` under it from 34 to 43 million. There is no one
+  hot spot. `contextSig()` and `addChild()`, which were small enough to
+  be inlined into `calc()`, are now functions of 35 instructions that are
+  called for every child of every family (47 million instructions
+  together), and the interning of lists that they do for the nouns is a
+  small part of that (3 million). More contexts also mean more entries in
+  the memo, each of which is an allocation. Keeping the common path of
+  the two functions inline, and a memo without an allocation per entry,
+  might win back half of the difference, about 1% of a warm parse.
+* **The first phase** (`reduceStart()`, 5% of a warm parse) is two
+  functions, `buildFamilies()` and `walk()`, with hardly any allocation;
+  nothing stands out.
