@@ -58,7 +58,7 @@
    take that preposition?) are callbacks into Python, as are the
    heuristics that score the token/terminal matches. Everything that
    depends on the grammar alone arrives as tables (see ReducerTables
-   in eparser.h).
+   in ereducer.h).
 
 */
 
@@ -1368,7 +1368,7 @@ BOOL Reducer::run(Reduction* pRed, const INT* pnScores, UINT nHandle)
    RNode* pRoot = pRed->pRoot;
    if (pnScores) {
       // Score the forest and reduce it
-      this->m_prt = this->m_pParser->getReducerTables();
+      this->m_prt = this->m_pParser->getReducerSetup().get();
       if (!this->m_prt)
          return false;
       this->m_pnScores = pnScores;
@@ -1413,27 +1413,64 @@ BOOL Reducer::finish(Reduction* pRed, const INT* pnScores, UINT nHandle)
 }
 
 
-// The interface of the module. As in eparser.cpp, no C++ exception
-// may propagate through these functions (see newGrammar() there).
-// Running out of memory here means that the forest is left to
-// the Python implementation.
+// The tables that the reducer works with
 
-Reduction* reduceStart(Parser* pParser, Node* pRoot)
+ReducerSetup::ReducerSetup(void)
 {
-   try {
-      return Reducer::start(pParser, pRoot);
-   }
-   catch (...) {
-      return NULL;
-   }
+   memset(&this->m_rt, 0, sizeof(ReducerTables));
 }
 
-BOOL reduceFinish(Reduction* pRed, const INT* pnScores, UINT nHandle)
+ReducerSetup::~ReducerSetup(void)
 {
+   this->set(NULL, NULL);
+}
+
+void ReducerSetup::set(const ReducerTables* prt, const Grammar* pGrammar)
+{
+   // Install (or remove, if prt is NULL) the tables of the reducer
+   delete [] this->m_rt.pnNtFlags;
+   delete [] this->m_rt.pnNtScores;
+   delete [] this->m_rt.pbTermFlags;
+   memset(&this->m_rt, 0, sizeof(ReducerTables));
+   if (!prt || !prt->pnNtFlags || !prt->pnNtScores || !prt->pbTermFlags ||
+      !prt->fpPrepBonus || !prt->fpParticleBonus)
+      return;
+   if (!pGrammar || prt->nNonterminals != pGrammar->getNumNonterminals() ||
+      prt->nTerminals != pGrammar->getNumTerminals() + 1)
+      return;
+   UINT* pnNtFlags = NULL;
+   INT* pnNtScores = NULL;
+   BYTE* pbTermFlags = NULL;
    try {
-      return Reducer::finish(pRed, pnScores, nHandle);
+      pnNtFlags = new UINT[prt->nNonterminals];
+      pnNtScores = new INT[prt->nNonterminals];
+      pbTermFlags = new BYTE[prt->nTerminals];
    }
    catch (...) {
-      return false;
+      delete [] pnNtFlags;
+      delete [] pnNtScores;
+      delete [] pbTermFlags;
+      throw;
    }
+   memcpy(pnNtFlags, prt->pnNtFlags, prt->nNonterminals * sizeof(UINT));
+   memcpy(pnNtScores, prt->pnNtScores, prt->nNonterminals * sizeof(INT));
+   memcpy(pbTermFlags, prt->pbTermFlags, prt->nTerminals * sizeof(BYTE));
+   this->m_rt = *prt;
+   this->m_rt.pnNtFlags = pnNtFlags;
+   this->m_rt.pnNtScores = pnNtScores;
+   this->m_rt.pbTermFlags = pbTermFlags;
+}
+
+
+// The interface of the module (see reduceStart() and reduceFinish()
+// in eparser_api.cpp)
+
+Reduction* startReduction(Parser* pParser, Node* pRoot)
+{
+   return Reducer::start(pParser, pRoot);
+}
+
+BOOL finishReduction(Reduction* pRed, const INT* pnScores, UINT nHandle)
+{
+   return Reducer::finish(pRed, pnScores, nHandle);
 }

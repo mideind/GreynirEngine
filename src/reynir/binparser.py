@@ -2612,15 +2612,15 @@ def describe_token(
 # Native (C++) token/terminal matching support
 #
 # The functions below build a matching table that enables the C++
-# Earley parser core (eparser.cpp) to decide most token/terminal match
+# Earley parser core (ematcher.cpp) to decide most token/terminal match
 # queries natively, without calling back into Python. Terminals whose
 # matching semantics are not natively encodable (verbs, prepositions,
 # proper names, ending constraints, etc.) are marked T_PYTHON and
 # continue to be matched through the regular Python callback.
 # The binary record layouts here mirror, byte for byte, the TerminalSpec,
-# MeaningRec and TokenRec structures declared in eparser.h.
+# MeaningRec and TokenRec structures declared in ematcher.h.
 
-# Terminal spec kinds (see eparser.h)
+# Terminal spec kinds (see ematcher.h)
 _T_PYTHON = 0
 _T_TEXT = 1
 _T_TEXT_CAT = 2
@@ -3028,7 +3028,7 @@ def build_matching_table(grammar: "BIN_Grammar") -> MatchingTable:
 
 def matching_masks(token_class: Type[BIN_Token] = BIN_Token) -> bytes:
     """Return the bit masks that native matching uses (a MatchMasks
-    structure, see eparser.h), for tokens of the given class"""
+    structure, see ematcher.h), for tokens of the given class"""
     bit = BIN_Token.VBIT
     # Variants of a verb terminal that must be found in the form of a verb
     verb_variants = 0
@@ -3163,7 +3163,7 @@ def encode_token_matching_data(
 ) -> bytes:
     """Encode a token, along with its BÍN meanings, into the packed
     native matching format (a TokenRec header followed by MeaningRec
-    entries; see eparser.h). If verb_profiles is given (a cache, shared
+    entries; see ematcher.h). If verb_profiles is given (a cache, shared
     between the tokens of a parser), the meaning records of verbs
     describe them well enough for verb terminals to be matched natively.
     It must not be given if the class of the token has its own

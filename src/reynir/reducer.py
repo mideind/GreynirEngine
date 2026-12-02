@@ -256,7 +256,7 @@ _NAMED_ENTITY_FL = frozenset(
 
 
 # Flags that describe nonterminals and terminals to the C++ reducer
-# (see the RN_* and RT_* constants in eparser.h)
+# (see the RN_* and RT_* constants in ereducer.h)
 _NT_TAG_FLAGS = (
     ("enable_prep_bonus", 0x0001),
     ("begin_prep_scope", 0x0002),

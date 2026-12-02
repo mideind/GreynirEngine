@@ -49,7 +49,8 @@
     "Recognition is not parsing — SPPF-style parsing from cubic recognisers"
     Science of Computer Programming, Volume 75, Issues 1–2, 1 January 2010, Pages 55–70
 
-    The C++ source code is found in eparser.h and eparser.cpp.
+    The C++ source code is found in eparser.cpp, which also has an
+    overview of the other files of the C++ module.
 
     This wrapper uses the CFFI module (http://cffi.readthedocs.org/en/latest/)
     to call C++ code from CPython and PyPy, also allowing the C++ code to
@@ -101,7 +102,8 @@ from .grammar import Grammar, GrammarError, Nonterminal, Terminal, Production
 from .settings import Settings
 
 # Import the CFFI wrapper module for the _eparser.*.so library
-# which is compiled from eparser.cpp (see eparser_build.py)
+# which is compiled from eparser.cpp and the other C++ sources
+# (see eparser_build.py)
 # pylint: disable=no-name-in-module
 from ._eparser import lib as eparser, ffi  # type: ignore
 
@@ -188,7 +190,7 @@ class ParseJob:
 
     def token_matching_data(self, token: int) -> Any:
         """Return packed native matching data (a TokenRec header followed
-        by MeaningRec entries, see eparser.h) for the given token"""
+        by MeaningRec entries, see ematcher.h) for the given token"""
         table = self.matching_table
         if table is None:
             return ffi_NULL
@@ -412,7 +414,7 @@ def particle_bonus_func(
 class Node:
 
     """Shared Packed Parse Forest (SPPF) node representation,
-    mapped from C++ (see eparser.h/.cpp) to Python.
+    mapped from C++ (see eforest.h) to Python.
 
     A C++ node is described by a label tuple of
     (iNt, nI, nJ, nDot, pProd).

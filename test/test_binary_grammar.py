@@ -3,7 +3,7 @@
     test_binary_grammar.py
 
     Tests for robust loading of the binary grammar file,
-    i.e. newGrammar()/readBinary() in eparser.cpp. A corrupt or
+    i.e. newGrammar() and Grammar::readBinary() in egrammar.cpp. A corrupt or
     truncated binary grammar file should cause newGrammar() to
     return NULL (surfacing as a GrammarError in Python), never
     to crash.
