@@ -880,6 +880,8 @@ def parse_phrases_1(
 
             # Check whether we have an initial number word
             multiplier = number(token) if token.kind == TOK.WORD else None
+            # True when the current token is the product of number words
+            joined = False
 
             # Check for [number] 'hundred|thousand|million|billion'
             while (
@@ -887,6 +889,19 @@ def parse_phrases_1(
             ) and next_token.kind == TOK.WORD:
 
                 multiplier_next = number(next_token)
+                if (
+                    multiplier_next is not None
+                    and multiplier_next < 100
+                    and multiplier is not None
+                    and not joined
+                ):
+                    # Only 'hundrað', 'þúsund', 'milljón' etc. multiply the
+                    # number word before them. Two number words in a row
+                    # are otherwise separate words: 'einn þriggja
+                    # (sakborninga)', '(í) eina fjögurra (tíma siglingu)'.
+                    # (A number word after a product is still joined
+                    # with it, as before: 'þrjú hundruð fjörutíu (og sex)')
+                    multiplier_next = None
 
                 def convert_to_num(token: Tok) -> Tok:
                     if multiplier is not None:
@@ -946,6 +961,7 @@ def parse_phrases_1(
                         token=token,
                     )
                     token.original = original
+                    joined = True
                     # Eat the multiplier token
                     next_token = next(token_stream)
                 elif next_token.txt in AMOUNT_ABBREV:

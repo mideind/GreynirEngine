@@ -3982,6 +3982,9 @@ NlKjarni_et/fall/kyn →
     NlViðbót_et/fall/kyn?       # (Jón) sterki / (Jón), sultuslakur eftir gufubaðið, / (sonur) skósmiðsins
     Númer?                      # (ákvæði laga) nr. 33
 
+    # 'þessi 20 mínútna æfing', 'allan 12% hlut (sinn)', 'fyrsta tveggja mínútna brottvísunin'
+    | Einkunn_et/fall/kyn+ EfLiðurMagn Fyrirbæri/fall/kyn NlViðbót_et/fall/kyn? Númer?
+
 NlKjarni_et_kk/fall →
     tala_kk/fall 'hluti:kk'_et/fall EfLiður? # 1/3 hluti Alþingismanna (getur krafist atkvæðagreiðslu)
 
@@ -4000,6 +4003,9 @@ NlKjarni_ft/fall/kyn →
     NlViðbót_ft/fall/kyn?
     Númer?
 
+    # 'margar tveggja mínútna brottvísanir', 'þrjár 100 fermetra íbúðir'
+    | Einkunn_ft/fall/kyn+ EfLiðurMagn Fyrirbæri_ft/fall/kyn NlViðbót_ft/fall/kyn? Númer?
+
 Fyrirbæri_ft/fall/kyn →
     Skst? no_ft/fall/kyn                            # [Commodore PET] tölvur
     | Skst? no_gr_ft/fall/kyn Fjöldi_ft/fall/kyn    # Mennina tíu / félögin tvö
@@ -4014,6 +4020,15 @@ Númer →
 NúmerTala →
     Töluorð_et_nf_hk
     | Töluorð_ft_nf_hk
+    | to_ft_nf_kk               # (skjálfti af stærðinni) þrír
+    | TalaKommaTala             # (af stærðinni) þrír komma tveir
+
+# Tugabrot eins og það er lesið: 'þrír komma tveir', 'fjögur komma sjö'
+TalaKommaTala →
+    TalaÍTugabroti "komma" TalaÍTugabroti
+
+TalaÍTugabroti →
+    to_et_nf_kk | to_ft_nf_kk | to_et_nf_hk | to_ft_nf_hk | töl_ft_nf_hk
 
 $score(+8) Númer
 # Velja frekar sambeygða tölu (Fjöldi) en auðkennistölu, ef báðar koma til greina
@@ -4195,6 +4210,7 @@ NlStak_p3/tala/fall/kyn →
     | NlFornafn/tala/fall/kyn
     | LoTöluorð_ef 'konar:kk'_ef_et NlKjarni/tala/fall/kyn  # 'tvenns/þrenns/ferns konar innstungur'
     | Raðnr/fall/kyn NlKjarni/tala/fall/kyn Fornafn/tala/fall/kyn*   # 1. verðlaunin öll, 1.-3. sætið, 10. og 12. árið
+    | Einkunn/tala/fall/kyn+ Raðnr/fall/kyn NlKjarni/tala/fall/kyn    # sitt 24. tímabil, hans 3. mark, þessum 3. degi (mótsins)
     | NlStakNema/tala/fall/kyn
 
 # '(unnu) alla leiki sína nema þann síðasta'
@@ -4647,9 +4663,44 @@ NlTöluorð/tala/fall/kyn →
     # Í einni reglu væru þær tvær greiningar jafngildar afleiðslur sömu reglu;
     # hér ræður röð reglnanna því að forskeytið verður fyrir valinu.
     | TöluorðForskeyti/tala/fall/kyn* TöluorðLo/tala Töluorð/tala/fall/kyn 'sá:fn'_ft_ef/kyn?
-    | TöluorðForskeyti/tala/fall/kyn* Töluorð/tala/fall/kyn TöluorðLo/tala  # (önnur af) þremur hröðustu (sem eftir standa)
+    | TöluorðForskeyti/tala/fall/kyn* Töluorð/tala/fall/kyn TöluorðLo/tala 'sá:fn'_ft_ef/kyn? # (önnur af) þremur hröðustu (sem eftir standa), tvær fyrstu þeirra
     | 'sá:fn'_ft/fall/kyn? Töluorð/tala/fall/kyn EfLiður_ft/kyn?            # (ein af) þeim fjórum stúlknanna (sem stóðu sig best)
     | TöluorðForskeyti/tala/fall/kyn* Töluorð/tala/fall/kyn EfLiður_ft/kyn? # Ríflega 1,6 milljónir íbúa Danmerkur (stóðu sig best)
+
+# Almenn brot sem nafnliðir: 'tveir þriðju þingmanna', 'einn fjórði',
+# '(skerðist um) tvo þriðju', 'tæpir tveir þriðju af öllum veiðiheimildum'.
+# Þau eru í karlkyni ('hluti' er undirskilið).
+NlStak_p3_et_nf_kk → NlBrot_et_nf_kk
+NlStak_p3_et_þf_kk → NlBrot_et_þf_kk
+NlStak_p3_et_þgf_kk → NlBrot_et_þgf_kk
+NlStak_p3_et_ef_kk → NlBrot_et_ef_kk
+NlStak_p3_ft_nf_kk → NlBrot_ft_nf_kk
+NlStak_p3_ft_þf_kk → NlBrot_ft_þf_kk
+NlStak_p3_ft_þgf_kk → NlBrot_ft_þgf_kk
+NlStak_p3_ft_ef_kk → NlBrot_ft_ef_kk
+
+NlBrot/tala/fall/kyn →
+    TöluorðForskeyti/tala/fall/kyn* BrotTeljari/tala/fall/kyn
+        BrotNefnari/tala/fall/kyn BrotHeild?
+
+BrotTeljari/tala/fall/kyn → to/tala/fall/kyn
+BrotTeljari_ft/fall/kyn → töl_ft/fall/kyn
+
+BrotNefnari/tala/fall/kyn →
+    'þriðji:lo'/fall/tala/kyn
+    | 'fjórði:lo'/fall/tala/kyn
+    | 'fimmti:lo'/fall/tala/kyn
+    | 'sjötti:lo'/fall/tala/kyn
+    | 'sjöundi:lo'/fall/tala/kyn
+    | 'áttundi:lo'/fall/tala/kyn
+    | 'níundi:lo'/fall/tala/kyn
+    | 'tíundi:lo'/fall/tala/kyn
+    | 'hundraðasti:lo'/fall/tala/kyn
+
+# Það sem brotið er hluti af: '(tveir þriðju) atkvæða', '(einn fjórði) af upphæðinni'
+BrotHeild →
+    EfLiður
+    | MagnAfLiður
 
 NlTöluorð_ft_nf_hk → Prósentubil
 NlTöluorð_ft_þf_hk → Prósentubil
@@ -4687,6 +4738,7 @@ TöluorðForskeyti_ef_ft_hk → TöluorðForskeyti_ft_ef_hk
 TöluorðLo/tala →
     lo_evb_nf_hk/tala   # efstu tvo / efstu tvö / efstu tvær
     | lo_mst_nf_hk/tala # lægri tvo / lægri tvö / lægri tvær
+    | 'fyrstur:lo'_nf_hk/tala # fyrstu tvo / fyrstu tvær
 
 # Gefa mínusstig fyrir stök töluorð - viljum helst sjá þau sem einkunn í stærri nafnlið
 $score(-10) NlTöluorð/tala/fall/kyn
@@ -4736,6 +4788,10 @@ Manns/fall →
 # Tölur í tölustöfum og óbeygjanleg töluorð (fimm, sex, ...)
 Tala/tala/kyn/fall →
     töl/tala/kyn/fall | tala/tala/kyn/fall
+
+Tala_ft/kyn/fall →
+    Hundrað/fall/kyn    # (tæplega) hundrað (manns)
+    | TalaÁAnnað        # á annað hundrað (manns)
 
 Tala/kyn/fall →
     töl/kyn/fall | tala/kyn/fall
@@ -5366,6 +5422,16 @@ EfLiðurForskeyti →
     | eo* lo_ef_et/kyn EfLiðurForskeytiStig/kyn # fjórða árs (nemendur), annars stigs (brunasár)
     | Magn_ef/tala/kyn          # 100 fermetra (einbýlishúsum), 10 tonna (trukk), rúmlega 690 MW (virkjun)
 
+# Magn, mál eða hlutfall í eignarfalli sem stendur á milli einkunnar
+# og nafnorðs (EfLiðurForskeyti stendur fremst í nafnlið, á undan einkunn)
+EfLiðurMagn →
+    eo* EfLiðurForskeytiTala/tala/kyn EfLiðurMagnKjarni/tala/kyn # (þessi) tveggja manna (hópur), (eina) 45 mínútna (æfingu)
+    | eo* Prósenta              # (allan) 12% (hlut sinn)
+    | Prósentubil
+    | Magn_ef/tala/kyn          # (þessi) 70 tonna (vél)
+
+EfLiðurMagnKjarni/tala/kyn → no_ef/tala/kyn
+
 Prósenta →
     prósenta
 
@@ -5418,12 +5484,61 @@ EignarFornafn →
 
 Töluorð/tala/fall/kyn → to/tala/fall/kyn | tala/tala/fall/kyn
 
+# 'einn og hálfur (mánuður)', 'tvö og hálft (tonn)', '(eftir) þrjá og hálfan (tíma)':
+# nafnorðið er í eintölu, eins og 'hálfur'
+Töluorð_et/fall/kyn → TalaOgHálfur/fall/kyn
+
+TalaOgHálfur/fall/kyn →
+    TalaÁUndanHálfum/fall/kyn Og 'hálfur:lo'_sb_et/fall/kyn
+
+TalaÁUndanHálfum/fall/kyn →
+    to_et/fall/kyn
+    | to_ft/fall/kyn
+    | töl_ft/fall/kyn
+    | tala/fall/kyn
+
+$score(+4) TalaOgHálfur/fall/kyn
+
 # Öll óbeygjanleg töluorð (merkt 'töl' í BÍN) tákna fleirtölu
 # Talnabil eru líka alltaf í fleirtölu
-Töluorð_ft/fall/kyn → töl_ft/fall/kyn | Talnabil
+Töluorð_ft/fall/kyn → töl_ft/fall/kyn | Talnabil | Hundrað/fall/kyn | TöluorðBil/fall/kyn
+
+# 'á annað hundrað (skólum)', 'vel á sjöunda hundrað (keppendur)', 'á þriðja tug (manna)'
+Töluorð_ft/fall/kyn → TalaÁAnnað
+
+TalaÁAnnað →
+    "vel:ao"? 'á:fs'_þf RaðTala_þf_et_hk TalaÁAnnaðEining_hk
+    | "vel:ao"? 'á:fs'_þf RaðTala_þf_et_kk TalaÁAnnaðEining_kk
+
+TalaÁAnnaðEining_hk → 'hundrað:hk'_þf_et | 'þúsund:hk'_þf_et
+TalaÁAnnaðEining_kk → 'tugur:kk'_þf_et
+
+$score(+40) TalaÁAnnað
+
+# 'hundrað' er beygjanlegt töluorð í eintölu í BÍN, en stendur
+# með nafnorði í fleirtölu: 'yfir hundrað skjálftar', 'hundrað konum'
+Hundrað/fall/kyn → 'hundrað:to'_et/fall/kyn
 
 Talnabil → tala Bil tala
 $score(+4) Talnabil
+
+# Bil á milli tveggja talna sem beygjast með nafnorðinu:
+# 'þrjár til fjórar (bækur)', 'eina til tvær (vikur)', 'sex til tólf (naut)',
+# '(í) þremur til fjórum (mörkum)', '3 til 4 (bækur)'
+TöluorðBil/fall/kyn →
+    TöluorðBilFrá/fall/kyn "til:ao" TöluorðBilTil/fall/kyn
+
+TöluorðBilFrá/fall/kyn →
+    to_et/fall/kyn
+    | TöluorðBilTil/fall/kyn
+
+TöluorðBilTil/fall/kyn →
+    to_ft/fall/kyn
+    | töl_ft/fall/kyn
+    | tala_ft/fall/kyn
+    | Hundrað/fall/kyn
+
+$score(+4) TöluorðBil/fall/kyn
 
 Bil → "-:en"
 
@@ -6411,6 +6526,7 @@ FsMeðFallstjórn →
     | "innan:ao" "sem:st" 'utan:fs'_ef Nl_ef
     | ÁMóti
     | "á:ao" 'milli:fs'_ef Nl_ef
+    | FsÁEftirUndan
     | ÁMeðal
     | "hvað:ao" FsHvaðVarðar
     # allt frá hruni, allt frá börnum til fullorðinna
@@ -6458,6 +6574,66 @@ FsVegnaEftirNl →
 
 # Þarf að vinna gegn rangri greiningu á 'vegna' sem lýsingarorði
 $score(+4) FsVegnaEftirNl
+
+# 'á eftir Val', 'á undan Jóni', einnig með muninum í þágufalli fyrir framan:
+# 'tveimur stigum á eftir Val', 'þremur mínútum á undan Jóni', 'skrefi á undan'
+FsÁEftirUndan →
+    MunurÞgf? ÁEftirUndan Nl_þgf
+    | MunurÞgf ÁEftirUndanStakt     # (liðið er) níu stigum á eftir
+
+ÁEftirUndan →
+    "á:ao" 'eftir:fs'_þgf
+    | "á:ao" 'undan:fs'_þgf
+
+ÁEftirUndanStakt →
+    "á:ao" "eftir:ao"
+    | "á:ao" "undan:ao"
+
+# Ef nafnliður í þágufalli fer á eftir stýrir forsetningin honum
+$score(-12) ÁEftirUndanStakt
+
+MunurÞgf →
+    MunurEinkunn? Tímatala_þgf/tala/kyn MunurNafnorð_þgf/tala/kyn   # (rúmlega) tveimur stigum, nokkrum mínútum
+    | MunurEinkunn? MunurNafnorð_þgf_et/kyn                         # (aðeins) stigi, skrefi
+
+MunurEinkunn →
+    TímaAtviksEinkunn | "aðeins:ao" | "einungis:ao" | "bara:ao"
+
+# Það sem munur er mældur í. Hér dugir ekki hvaða nafnorð sem er:
+# '(fylgdi) tveimur mönnum á eftir (bílnum)', '(í ensku) úrvalsdeildinni á eftir',
+# '(án þess að) eldi (fylgi) á eftir'
+MunurNafnorð_þgf_et_kk →
+    'leikur:kk'_et_þgf | 'hringur:kk'_et_þgf | 'vinningur:kk'_et_þgf | 'metri:kk'_et_þgf
+    | 'kílómetri:kk'_et_þgf | 'sentimetri:kk'_et_þgf | 'klukkutími:kk'_et_þgf | 'dagur:kk'_et_þgf
+    | 'mánuður:kk'_et_þgf
+
+MunurNafnorð_þgf_et_kvk →
+    'umferð:kvk'_et_þgf | 'lengd:kvk'_et_þgf | 'sekúnda:kvk'_et_þgf | 'mínúta:kvk'_et_þgf
+    | 'klukkustund:kvk'_et_þgf | 'vika:kvk'_et_þgf
+
+MunurNafnorð_þgf_et_hk →
+    'stig:hk'_et_þgf | 'mark:hk'_et_þgf | 'sæti:hk'_et_þgf | 'skref:hk'_et_þgf
+    | 'högg:hk'_et_þgf | 'ár:hk'_et_þgf | 'prósentustig:hk'_et_þgf | 'sekúndubrot:hk'_et_þgf
+
+MunurNafnorð_þgf_ft_kk →
+    'leikur:kk'_ft_þgf | 'hringur:kk'_ft_þgf | 'vinningur:kk'_ft_þgf | 'metri:kk'_ft_þgf
+    | 'kílómetri:kk'_ft_þgf | 'sentimetri:kk'_ft_þgf | 'klukkutími:kk'_ft_þgf | 'dagur:kk'_ft_þgf
+    | 'mánuður:kk'_ft_þgf
+
+MunurNafnorð_þgf_ft_kvk →
+    'umferð:kvk'_ft_þgf | 'lengd:kvk'_ft_þgf | 'sekúnda:kvk'_ft_þgf | 'mínúta:kvk'_ft_þgf
+    | 'klukkustund:kvk'_ft_þgf | 'vika:kvk'_ft_þgf
+
+MunurNafnorð_þgf_ft_hk →
+    'stig:hk'_ft_þgf | 'mark:hk'_ft_þgf | 'sæti:hk'_ft_þgf | 'skref:hk'_ft_þgf
+    | 'högg:hk'_ft_þgf | 'ár:hk'_ft_þgf | 'prósentustig:hk'_ft_þgf | 'sekúndubrot:hk'_ft_þgf
+
+# Vegur á móti 'stigi' sem nefnifalli ('er núna stigi á undan') og
+# þágufallsandlagi sagnar ('er aðeins tveimur stigum á undan',
+# 'kom þremur mínútum á eftir áætlun')
+$score(+20) MunurÞgf
+
+$score(+16) FsÁEftirUndan
 
 MiðaðVið →
     "miðað:so" 'við:fs'_þf
@@ -7168,7 +7344,7 @@ AfstæðDagsetning →
     | ÍByrjunLok 'ár:hk'_et_ef ártal    # í byrjun árs 1945
     | ÍByrjunLok TímaÁkvæðisliður_ef_et/kyn? TímaNafnorðStærri_ef_et/kyn # í byrjun/lok dags/viku
 
-    | TímaNafnliðurStærri_þgf/tala/kyn ÁðurSíðarSeinna             # (hér um bil) 10 vikum síðar
+    | TímaNafnliðurStærri_þgf/tala/kyn OgTímaNafnliður_þgf? ÁðurSíðarSeinna  # (hér um bil) 10 vikum [og tveimur dögum] síðar
     | 'einhver:fn'_hk_þgf_et ÁðurSíðarSeinna                       # Einhverju síðar (var bíllinn færður)
     | 'einn:fn'_kk_et_þf 'dagur:kk'_et_þf_gr                       # Einn daginn (var bíllinn færður)
     | 'fyrir:fs'_þgf TímaNafnliðurStærri_þgf/tala/kyn AðvörunSíðan?  # fyrir (rúmlega) 10 árum (síðan)
@@ -7187,7 +7363,8 @@ OgÁratugum →
     Vikudagur_þf_et? dagsafs NæstSíðast_þf_et_kk?
     | HinnSá_þf dagsafs NæstSíðast_þf_et_kk?                # hinn/þann 14. nóvember sl.
     | ártal
-    | Árstíð_þf_et/kyn ártal_þf_et                          # haustið 2016, veturinn 1998
+    | Árstíð_þf_et/kyn ÁrEðaÁrabil                          # haustið 2016, veturinn 1998, veturinn 2024-25
+    | ÁrsTímabil_þf ÁrEðaÁrabil                             # tímabilið 2024/25, leiktíðina 2023-24
     | HinnSá_þf raðnr SáÞessi_ef_et_kk 'mánuður:kk'_ef_et   # þann/hinn 23. þess/þessa mánaðar
     | DaganaAfs NæstSíðast_þf_et_kk?                        # dagana 14. og 15. október
     | ÁrinAfs                                               # árin 1938 og 1967
@@ -7201,16 +7378,24 @@ VísiDagsetning →
     | 'um:fs'_þf 'helgi:kvk'_þf_et_gr       # um helgina
     | 'um:fs'_þf 'mánaðamót:hk'_þf_ft_gr    # um mánaðamótin
     | 'um:fs'_þf 'áramót:hk'_þf_ft_gr       # um áramótin
-    | 'á_morgun:ao'                         # á morgun
-    | 'í:fs'_þf 'dagur:kk'_þf_et            # í dag
-    | 'í_gær:ao'                            # í gær
-    | 'í_fyrradag:ao'                       # í fyrradag
+    | DagVísir VikudagurViðurlag?           # á morgun, í gær [, sunnudag,]
     | 'í:fs'_þf 'fyrri:lo'_þf_et_mst        # í fyrra
     | 'dagur:kk'_þf_et_gr "eftir:ao"        # daginn eftir
     | 'annar:fn'_et_þf_hk 'kvöld:hk'_et_þf  # annað kvöld
     | 'annar:fn'_et_þf_kvk 'nótt:kvk'_et_þf # aðra nótt
     | ÁFs_þf Vikudagur_gr_þf_et 'koma:so'_0_gm_fh_et_p3          # á sunnudaginn kemur
     | ÁFs_þf VikuMorgunnKvöld_gr_þf_et 'koma:so'_0_gm_fh_et_p3   # á laugardagskvöldið kemur
+
+DagVísir →
+    'á_morgun:ao'                           # á morgun
+    | 'í:fs'_þf 'dagur:kk'_þf_et            # í dag
+    | 'í_gær:ao'                            # í gær
+    | 'í_fyrradag:ao'                       # í fyrradag
+
+# Vikudagur sem viðurlag við dag sem vísað er til:
+# 'í gær, sunnudag, [fóru fram sýningar]', 'á morgun, föstudag'
+VikudagurViðurlag →
+    "," Vikudagur_et_þf ","?
 
 # Hér eru aðeins orð yfir mánuði sem ekki tengjast við 'dagsafs' lauf
 Mánuður_et/fall →
@@ -7259,6 +7444,26 @@ FyrirEftir →
 ÁrinAfs →
     ártal ÁraRuna* Til tala                        # 2016-2017, 2016 til 17
     | 'ár:hk'_ft_gr_þf tala ÁraRuna* Til tala      # árin 670-80, árin 2016 til 2017
+
+# Eitt ár, eða tvö sem tímabil nær yfir: '2024', '2024/25', '2024-2025', '2023 til 2024'
+# (þáttarinn sér ekki skástrik: '2024/25' kemur sem tvær tölur)
+ÁrEðaÁrabil →
+    ártal_þf_et
+    | ártal_þf_et ÁrSkil? tala
+
+ÁrSkil → "-:en" | "til:fs"
+
+# Tímabil sem eru kennd við ár: 'tímabilið 2024/25', 'fiskveiðiárið 2024/2025'
+ÁrsTímabil_þf →
+    'tímabil:hk'_gr_þf_et
+    | 'keppnistímabil:hk'_gr_þf_et
+    | 'leiktíð:kvk'_gr_þf_et
+    | 'leikár:hk'_gr_þf_et
+    | 'skólaár:hk'_gr_þf_et
+    | 'fiskveiðiár:hk'_gr_þf_et
+    | 'rekstrarár:hk'_gr_þf_et
+    | 'fjárhagsár:hk'_gr_þf_et
+    | 'starfsár:hk'_gr_þf_et
 
 Árstíð_þf_et_hk →
     'vor:hk'_þf_et | 'sumar:hk'_þf_et | 'haust:hk'_þf_et
@@ -7319,13 +7524,14 @@ FasturTími →
     | Mínútur YfirÍ_þf Klukkutala_þf/tala Dagspartur?
 
 AfstæðurTími →
-    TímaNafnliðurMinni_þgf/tala/kyn ÁðurSíðarSeinna               # um það bil tæpum 10 sekúndum síðar
+    TímaNafnliðurMinni_þgf/tala/kyn OgTímaNafnliðurMinni_þgf? ÁðurSíðarSeinna # um það bil tæpum 10 sekúndum síðar, tveimur mínútum og átta sekúndum síðar
     | 'fyrir:fs'_þgf TímaNafnliðurMinni_þgf/tala/kyn "síðan:ao"?  # fyrir hér um bil rúmum 10 klukkustundum síðan
     | 'eftir:fs'_þf TímaNafnliðurMinni_þf/tala/kyn
 
 ÓfullkominnTími →
     ÁTímanum                                        # á sjötta tímanum
     | Dagspartur
+    | DagspartsVísir VikudagurViðurlag              # í kvöld, föstudag; í morgun, mánudag
     | ParturHluti_þf_et Vikudagur_ef_et OgVikudagur_et_ef? # fyrri part sunnudags / seinni helming mánudags
     | 'aðfaranótt:kvk'_et_þf AfstæðDagsetning
     | 'aðfaranótt:kvk'_et_þf TímaÁkvæðisliður_ef_et_kk? Vikudagur_ef_et OgVikudagur_et_ef?
@@ -7472,6 +7678,14 @@ Dagspartur →
     | ÁFs_þf VikuMorgunnKvöld_et_þf      # á mánudagsmorgun, á fimmtudagskvöld
     | ÁFs_þgf VikuMorgunnKvöld_et_þgf    # á mánudagsmorgni, á fimmtudagskvöldi
     | 'um:fs'_þf UmTímanafnorð_þf
+
+# Þeir dagspartar sem vísa til tiltekins dags
+DagspartsVísir →
+    ÍFs_þf KvöldNótt_þf
+    | 'í_morgun:ao'
+    | 'í_gærmorgun:ao'
+    | 'í_gærkvöld:ao'
+    | 'í_gærkvöldi:ao'
 
 FyrirEftirÁ_nf → "" # Never matches
 FyrirEftirÁ_þf → 'fyrir:fs'_þf | 'eftir:fs'_þf
@@ -7634,16 +7848,53 @@ AfstættTímabil →
     | FráTilTími VísiDagsetning
     | VísiDagsetning FráTilTími
     | MagnFs/aukafall TímaMagnNafnliðurStærri/aukafall/tala/kyn     # á 20 dögum, innan 6 daga, í 30 ár
+    | MagnFs/aukafall MeiraMinnaEn TímaMagnNafnliðurStærri/aukafall/tala/kyn  # í meira en 500 daga, á minna en tveimur árum
     | 'út:fs'_þf TímaMagnNafnliðurStærri_þf/tala/kyn                # út árið
     | 'út:fs'_þf ártal
     | 'yfir:fs'_þf TímaMagnNafnliðurStærri_þf/tala/kyn              # yfir mánuðinn
-    | 'allur:fn'_þf_et/kyn TímaNafnorðStærri/kyn/þf/et              # allan daginn/vikuna/mánuðinn
+    # allan daginn/vikuna/mánuðinn, nær allan seinni hálfleikinn, allan tímann
+    | AllurEinkunn? 'allur:fn'_þf_et/kyn TímaÁkvæðisliður_þf_et/kyn? TímaNafnorðAllur_þf_et/kyn
     | PunkturFs/aukafall AfsPunkturTNL/aukafall
     | TímaNafnorðStærri_þf/tala/kyn "þar:ao"? ÁðurEftir
     | TímaNafnorðStærri_þgf_ft/kyn "saman:ao"                       # Nefndin fundaði ekki mánuðum saman
     | "svo:ao" TímaNafnorðStærri_þgf_ft/kyn 'skipta:so'_1_þgf_gm_fh_et_p3 # svo mánuðum skiptir/skipti
     | ÞegarLíðaTekurÁ
     | AfstættTímabilTvöfalt
+    | LengurSkemurEn TímaMagnNafnliðurStærri_þf/tala/kyn            # lengur en þrjá mánuði, skemur en fjögur ár
+    | TímabilÍÞolfalli
+
+# Tímalengd í beru þolfalli: '(var frá) þrjá mánuði', '(bjó þar) tæp tvö ár'.
+# Andlag sagnar gengur fyrir: '(það tók) tvö ár', '(hann fékk) þrjá mánuði'
+TímabilÍÞolfalli →
+    TímaAtviksEinkunn? Tímatala_þf/tala/kyn TímaNafnorðStærri_þf/tala/kyn
+
+$score(-36) TímabilÍÞolfalli
+
+AllurEinkunn →
+    "nær:ao" | "nánast:ao" | "næstum:ao" | "mest:ao"
+
+# Nafnorð sem tákna tíma með 'allur': 'allan daginn', 'allt kvöldið',
+# 'allan fyrri hálfleikinn', 'allan tímann'
+TímaNafnorðAllur_þf_et/kyn →
+    TímaNafnorðStærri_þf_et/kyn
+    | TímaNafnorðMinni_þf_et/kyn
+    | TímaNafnorðLeikur_þf_et/kyn
+
+TímaNafnorðLeikur_þf_et_kk →
+    'tími:kk'_þf_et
+    | 'leikur:kk'_þf_et
+    | 'hálfleikur:kk'_þf_et
+    | 'leikhluti:kk'_þf_et
+    | 'fjórðungur:kk'_þf_et
+
+TímaNafnorðLeikur_þf_et_kvk →
+    'nótt:kvk'_þf_et
+    | 'helgi:kvk'_þf_et
+    | 'lota:kvk'_þf_et
+    | 'framlenging:kvk'_þf_et
+
+TímaNafnorðLeikur_þf_et_hk →
+    'sett:hk'_þf_et
 
 AfstættTímabilTvöfalt →
     'milli:fs'_ef AfsPunkturTNL_ef Og AfsPunkturTNL_ef
@@ -7663,12 +7914,22 @@ TímabilTími →
     # | TímaNafnliðurMinni/fall/tala/kyn                              # um það bil tæpar 10 sekúndur
     | TímaMagnNafnliðurMinni_þf/tala/kyn                            # næstu 8 mínútur
     | MagnFs/aukafall TímaMagnNafnliðurMinni/aukafall/tala/kyn      # á 20 sekúndum, innan 6 sekúndna, í 30 millisekúndur
+    | MagnFs/aukafall MeiraMinnaEn TímaMagnNafnliðurMinni/aukafall/tala/kyn   # í meira en tíu mínútur
     | PunkturFs/aukafall TímiPunkturTNL                             # eftir kl. 14:00
     | 'milli:fs'_ef TímiPunkturTNL Og TímiPunkturTNL
     | 'frá:fs'_þgf TímiPunkturTNL 'til:fs'_ef TímiPunkturTNL
     | TímaNafnorðMinni_þf/tala/kyn "þar:ao"? ÁðurEftir
     | TímaNafnorðMinni_þgf_ft/kyn "saman:ao"                        # Hann kom ekki heim klukkutímunum saman
     | "svo:ao" TímaNafnorðMinni_þgf_ft/kyn 'skipta:so'_1_þgf_gm_fh_et_p3  # svo mínútum skiptir/skipti
+    | LengurSkemurEn TímaMagnNafnliðurMinni_þf/tala/kyn             # lengur en tíu mínútur
+
+LengurSkemurEn →
+    "lengur:ao" "en:st"
+    | "skemur:ao" "en:st"
+
+MeiraMinnaEn →
+    "meira:ao" "en:st"
+    | "minna:ao" "en:st"
 
 FasturPunkturTNL → FöstDagsetning | FasturTímapunktur
 
@@ -7679,6 +7940,9 @@ AfsPunkturTNL/fall →
     ÓfullkominDagsetning
     | ÓfullkominnTímapunktur
     | Vikudagur/fall/tala tími?
+
+AfsPunkturTNL_þgf → dagsafs NæstSíðast_þgf_et_kk    # (frá) 1. júní síðastliðnum
+AfsPunkturTNL_ef → dagsafs NæstSíðast_ef_et_kk      # (til) 1. júní næstkomandi
 
 # Forsetningar sem standa með TNL sem sýnir magn - 20 sekúndur, 30 ár
 MagnFs_þf →
@@ -7748,6 +8012,13 @@ TímaNafnliðurMinni/fall/tala/kyn →
     TímaAtviksEinkunn? TímaLo/fall/tala/kyn? 
         Tímatala/fall/tala/kyn? TímaNafnorðMinni/fall/tala/kyn
 
+OgTímaNafnliður_þgf →
+    Og TímaNafnliðurStærri_þgf/tala/kyn
+    | OgTímaNafnliðurMinni_þgf
+
+OgTímaNafnliðurMinni_þgf →
+    Og TímaNafnliðurMinni_þgf/tala/kyn
+
 # næsta dag / undanfarin tvö ár
 TímaVísiNafnliðurStærri/fall/tala/kyn → 
     TímaÁkvæðisliður/fall/tala/kyn Tímatala/fall/tala/kyn? TímaNafnorðStærri/fall/tala/kyn
@@ -7813,6 +8084,7 @@ TímaNafnorðStærri_kvk/fall/tala →
     | 'önn:kvk'/fall/tala
     | 'öld:kvk'/fall/tala
     | 'þúsöld:kvk'/fall/tala
+    | 'leiktíð:kvk'/fall/tala
 
 TímaNafnorðStærri_hk/fall/tala →
     'misseri:hk'/fall/tala
@@ -7823,6 +8095,8 @@ TímaNafnorðStærri_hk/fall/tala →
     | 'árþúsund:hk'/fall/tala
     | 'sumar:hk'/fall/tala
     | 'kjörtímabil:hk'/fall/tala
+    | 'tímabil:hk'/fall/tala
+    | 'keppnistímabil:hk'/fall/tala
 
 TímaNafnorðStærri_gr/fall/tala →
     'dagur:kk'_gr/fall/tala
@@ -7844,6 +8118,9 @@ TímaNafnorðStærri_gr/fall/tala →
     | 'árþúsund:hk'_gr/fall/tala
     | 'sumar:hk'_gr/fall/tala
     | 'kjörtímabil:hk'_gr/fall/tala
+    | 'tímabil:hk'_gr/fall/tala
+    | 'keppnistímabil:hk'_gr/fall/tala
+    | 'leiktíð:kvk'_gr/fall/tala
 
 TímaAtviksEinkunn →
     "rétt:ao" TímaAtviksEinkunn
@@ -7856,7 +8133,7 @@ TímaAtviksEinkunn →
     | "ríflega:ao"
     | "næstum:ao" 'það:fn'_þgf?     # næstum, næstum því
     | "um:ao"
-    | 'um:fs'_þf 'sá:fn'_þf_et_hk 'bil:hk'_þf_et # um það bil
+    | 'um_það_bil:ao'
 
 Tímatala/fall/tala/kyn →
     tala/fall/tala/kyn
@@ -7870,6 +8147,11 @@ Tímatala/fall/tala/kyn →
     | 'allmargur:lo'_sb/fall/tala/kyn # allmörgum vikum síðar
     | Tímatala/fall/tala/kyn "til:ao" Tímatala/fall/tala/kyn
     | Tímatala/fall/tala/kyn '-:en' Tímatala/fall/tala/kyn
+
+Tímatala_nf_et/kyn → TalaOgHálfur_nf/kyn   # einn og hálfur (sólarhringur)
+Tímatala_þf_et/kyn → TalaOgHálfur_þf/kyn
+Tímatala_þgf_et/kyn → TalaOgHálfur_þgf/kyn # einum og hálfum (mánuði síðar)
+Tímatala_ef_et/kyn → TalaOgHálfur_ef/kyn
 
 TímaLo/fall/tala/kyn → 'rúmur:lo'_sb/fall/tala/kyn | 'tæpur:lo'_sb/fall/tala/kyn
 
@@ -7938,6 +8220,7 @@ TímaÁkvæðisliður/fall/tala/kyn →
     | SáÞessi/fall/tala/kyn? 'sami:fn'/fall/tala/kyn # 'fyrr í þeim sama mánuði' -- hegðar sér frekar sem lo hér.
     | 'seinn:lo'_evb/fall/tala/kyn      # seinustu tvö árin
     | 'seinn:lo'_mst/fall/tala/kyn      # seinni tvö árin
+    | 'fyrri:lo'_mst/fall/tala/kyn      # fyrri tvö árin, (allan) fyrri hálfleikinn
     | 'næstkomandi:lo'/fall/tala/kyn
     | 'síðastliðinn:lo'/fall/tala/kyn
     | 'undanfarinn:lo'/fall/tala/kyn

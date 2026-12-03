@@ -289,14 +289,14 @@ repeated before and after a change (the data and scripts are outside
 the repository; ask for the coverage study):
 
 - *Sentences that do not parse*: 404 of a fixed sample of 5,000 news
-  sentences of 2026 (8.1%) with 4.1.0, and 346 (6.9%) with 4.2.0. Of
-  the 404, 232 are gaps in the grammar or the
+  sentences of 2026 (8.1%) with 4.1.0, 346 (6.9%) with 4.2.0, and 326
+  (6.5%) since the work on dates, numbers and measures (December 2026).
+  Of the 404, 232 are gaps in the grammar or the
   vocabulary, each diagnosed with a minimal failing sentence and a
   minimal parsing one. By size: names (43, of which 26 parse since the
-  work on names described below), dates, numbers and measures (23: a
-  weekday after "í gær"
-  or "á morgun", "tímabil" as a time noun, "um það bil"/"yfir hundrað"
-  before a numeral), fixed phrases (20: "af hálfu", "eitthvað slíkt"),
+  work on names described below), dates, numbers and measures (23, of
+  which 20 parse since the work described below), fixed phrases (20:
+  "af hálfu", "eitthvað slíkt"),
   punctuation (19: a clause in parentheses), verb frames (13), word
   order after a fronted element (13: "Þá kasta læknarnir fram tölum",
   "Í dag er spáð rigningu"), gapping (12), agreement stricter than usage
@@ -331,6 +331,39 @@ the repository; ask for the coverage study):
   the subject ("Í júní birti SKE umræðuskjal": SKE umræðuskjal, as with
   KSÍ); photo credits ("EPA / Nafn Nafnsson") now parse, as a noun with
   a possessor.
+- *Dates, numbers and measures*: a weekday in apposition to "í gær",
+  "á morgun", "í gærkvöldi" (VikudagurViðurlag); "tímabil" and "leiktíð"
+  as time nouns, also with a year or two ("tímabilið 2015/16": the
+  parser never sees a slash, see `BIN_Token._UNDERSTOOD_PUNCTUATION`, so
+  the rule is a year followed by a number); "allan seinni hálfleikinn";
+  "lengur en þrjá mánuði", "í meira en 500 daga"; "um það bil" as a
+  static phrase; "hundrað" where plural number words stand (BÍN has it
+  in the singular only), "á annað hundrað"; ranges of number words
+  ("þrjár til fjórar bækur", TöluorðBil); fractions ("tveir þriðju
+  þeirra", NlBrot); "einn og hálfan dag"; a measure in the genitive or a
+  percentage between a determiner and its noun ("fyrsta tveggja mínútna
+  brottvísunin", "allan 12% hlut sinn": EfLiðurMagn); an ordinal number
+  after a determiner ("sitt 24. tímabil"); "á eftir"/"á undan" as one
+  preposition with the difference in front ("tveimur stigum á eftir
+  Val", FsÁEftirUndan: only what a difference is measured in may stand
+  there, MunurNafnorð, or the objects of verbs are taken: "fylgdi
+  tveimur mönnum á eftir bílnum"). Two number words in a row are no
+  longer multiplied into one number ("einn þriggja sakborninga" was 3;
+  `parse_phrases_1()` in `bintokenizer.py`), except after a product,
+  where the old behaviour remains and the value is wrong ("þrjú hundruð
+  fjörutíu" is 12,000: numbers written out in full should be added up,
+  with their "og"). A duration in the bare accusative is a time phrase
+  only as a last resort (TímabilÍÞolfalli, -36: "var frá þrjá mánuði"),
+  as it otherwise takes the objects of "taka", "fá" and others. The
+  targeted samples (17 constructions, 2,016 sentences) went from 398
+  unparsed to 161. Left: "F-35 og F-16 orrustuþotur"; a noun phrase
+  joined with a measure before "síðar" ("tuttugu árum og fjölda
+  umfjallana síðar"); "milli tveir og þrír að stærð"; a dative of
+  difference before a comparative ("tveimur árum eldri" is read as an
+  object); "Liðið er tveimur leikjum á eftir", where "liðið" is still
+  the supine of "líða" (Prefs.conf has it as a noun first, which is
+  enough for "Liðið er í öðru sæti"; the stronger preference loses "Það
+  hefur liðið langur tími"); amounts in ranges (see Tokenizer below).
 - *Sentences that parse wrongly*: against the hand-corrected gold
   standard of GreynirCorpus (4,500 development trees; keep the 500 test
   trees for final figures), labelled bracket F1 is 0.75 and 73% of the

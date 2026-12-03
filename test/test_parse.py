@@ -4139,6 +4139,189 @@ def test_joined_direct_questions(r):
     assert s.tree.flat.count(" S-QUE ") == 1 and "S-MAIN" not in s.tree.flat
 
 
+def test_weekday_after_day_reference(r):
+    """A weekday in apposition to 'í gær', 'á morgun', 'í gærkvöldi':
+    'Hann kom í gær, sunnudag'"""
+    for sent, phrase in (
+        ("Hann kom í gær, sunnudag.", "ADVP-DATE-REL ao ao p no_kk_þf_et /ADVP-DATE-REL"),
+        (
+            "Mótmælin verða á morgun, föstudag.",
+            "ADVP-DATE-REL ao ao p no_kk_þf_et /ADVP-DATE-REL",
+        ),
+        (
+            "Tónleikarnir voru í gærkvöldi, laugardag.",
+            "ADVP-TIMESTAMP-REL ao ao p no_kk_þf_et /ADVP-TIMESTAMP-REL",
+        ),
+    ):
+        s = r.parse_single(sent)
+        assert s and s.tree, sent
+        assert phrase in s.tree.flat, sent
+
+
+def test_season_as_time_noun(r):
+    """'tímabil' and 'leiktíð' are time nouns, also with a year or with
+    the two years that a season spans"""
+    for sent, phrase in (
+        ("Tímabilið eftir var kostnaðurinn hár.", "IP ADVP-DUR-REL no_hk_þf_et ao /ADVP-DUR-REL VP "),
+        (
+            "Napoli varð meistari tímabilið 2024.",
+            "ADVP-DATE-REL no_hk_gr_þf_et ártal_þf_et /ADVP-DATE-REL",
+        ),
+        (
+            # The parser does not see the slash
+            "Leicester varð Englandsmeistari tímabilið 2015/16.",
+            "ADVP-DATE-REL no_hk_gr_þf_et ártal_þf_et tala /ADVP-DATE-REL",
+        ),
+        (
+            "Á síðustu leiktíð endaði liðið í öðru sæti.",
+            "IP ADVP-DUR-REL P fs_þgf /P NP lo_evb_þgf_et_kvk no_kvk_þgf_et /NP /ADVP-DUR-REL VP ",
+        ),
+        (
+            "Sætið var öruggt allan seinni hálfleikinn.",
+            "ADVP-DUR-REL fn_þf_et_kk lo_mst_þf_et_kk no_kk_þf_et /ADVP-DUR-REL",
+        ),
+        (
+            "Úrræðið varir lengur en þrjá mánuði.",
+            "ADVP-DUR-REL ao st NP to_þf_ft_kk no_kk_þf_ft /NP /ADVP-DUR-REL",
+        ),
+        (
+            "Hann hefur verið frá keppni í meira en 500 daga.",
+            "ADVP-DUR-REL P fs_þf /P ao st NP tala_þf_ft_kk no_kk_þf_ft /NP /ADVP-DUR-REL",
+        ),
+    ):
+        s = r.parse_single(sent)
+        assert s and s.tree, sent
+        assert phrase in s.tree.flat, sent
+    s = r.parse_single("Þeir munu stýra liðinu það sem eftir lifir tímabils.")
+    assert s and s.tree
+    # A duration in the bare accusative is a time phrase where it has
+    # to be, and the object of the verb otherwise
+    s = r.parse_single("Hann var frá þrjá mánuði.")
+    assert s and s.tree
+    assert "ADVP-DUR-REL to_þf_ft_kk no_kk_þf_ft /ADVP-DUR-REL" in s.tree.flat
+    s = r.parse_single("Það tók tvö ár.")
+    assert s and s.tree
+    assert "NP-OBJ to_ft_þf_hk no_ft_þf_hk /NP-OBJ" in s.tree.flat
+
+
+def test_number_words(r):
+    """Approximate numbers, ranges of number words, fractions, and
+    'hundrað' where plural number words stand"""
+    for sent, phrase in (
+        (
+            "Um það bil fimm hundruð farþegar yfirgáfu lestina.",
+            "NP-SUBJ ao ao ao tala_ft_nf_kk tala_ft_nf_kk no_ft_nf_kk /NP-SUBJ",
+        ),
+        ("Yfir hundrað skjálftar mældust.", "NP-SUBJ ao to_et_nf_kk no_ft_nf_kk /NP-SUBJ"),
+        (
+            "Hjá Hörpu starfa tæplega hundrað manns.",
+            "NP-SUBJ ao to_et_nf_kk no_kk /NP-SUBJ",
+        ),
+        (
+            "Á annað hundrað skólar taka þátt.",
+            "NP-SUBJ P fs_þf /P lo_þf_et_hk no_hk_þf_et no_ft_nf_kk /NP-SUBJ",
+        ),
+        (
+            "Hann las þrjár til fjórar bækur.",
+            "NP-OBJ to_ft_þf_kvk ao to_ft_þf_kvk no_ft_þf_kvk /NP-OBJ",
+        ),
+        (
+            "Tveir þriðju þeirra eru viðstaddir.",
+            "NP-SUBJ to_ft_nf_kk lo_nf_ft_kk NP-POSS pfn_kk_ft_ef /NP-POSS /NP-SUBJ",
+        ),
+        (
+            "Vatnsdalsá hafði gefið fimm laxa eftir einn og hálfan dag.",
+            "NP to_et_þf_kk C st /C lo_sb_et_þf_kk no_kk_þf_et /NP",
+        ),
+    ):
+        s = r.parse_single(sent)
+        assert s and s.tree, sent
+        assert phrase in s.tree.flat, sent
+    for sent in (
+        "Tvær fyrstu þeirra voru tilnefndar.",
+        "Sá stærsti var af stærðinni þrír komma tveir.",
+        "Tuttugu árum og þremur dögum síðar hefur myndbandið farið í dreifingu.",
+    ):
+        s = r.parse_single(sent)
+        assert s and s.tree, sent
+
+
+def test_measure_before_noun(r):
+    """A measure in the genitive, or a percentage, between a determiner
+    and its noun: 'fyrsta tveggja mínútna brottvísunin', 'allan 12% hlut
+    sinn'. Two number words in a row are not multiplied: 'einn þriggja
+    sakborninga'"""
+    for sent, phrase in (
+        (
+            "Fyrsta tveggja mínútna brottvísunin var dæmd.",
+            "NP-SUBJ lo_nf_et_kvk NP-POSS to_ft_ef_kvk no_ef_ft_kvk /NP-POSS "
+            "no_et_nf_kvk /NP-SUBJ",
+        ),
+        (
+            "Þeir gáfu margar tveggja mínútna brottvísanir.",
+            "NP-OBJ lo_þf_ft_kvk NP-POSS to_ft_ef_kvk no_ef_ft_kvk /NP-POSS "
+            "no_ft_þf_kvk /NP-OBJ",
+        ),
+        (
+            "Heiðar seldi allan 12% hlut sinn.",
+            "NP-OBJ fn_et_þf_kk NP-POSS prósenta /NP-POSS no_et_þf_kk fn_et_þf_kk /NP-OBJ",
+        ),
+        (
+            "Skipið fór í eina fjögurra klukkustunda siglingu.",
+            "NP fn_et_þf_kvk NP-POSS to_ft_ef_kvk no_ef_ft_kvk /NP-POSS no_et_þf_kvk /NP",
+        ),
+        (
+            "Hann er einn þriggja sakborninga.",
+            "NP-PRD lo_sb_nf_et_kk NP-POSS to_ft_ef_kk no_ft_ef_kk /NP-POSS /NP-PRD",
+        ),
+        # An ordinal number after a determiner
+        ("Hann hóf sitt 24. tímabil.", "NP-OBJ fn_et_þf_hk raðnr_þf_hk no_et_þf_hk /NP-OBJ"),
+    ):
+        s = r.parse_single(sent)
+        assert s and s.tree, sent
+        assert phrase in s.tree.flat, sent
+    # A number word after 'hundrað', 'þúsund' etc. is joined with the
+    # number before it, as it was
+    s = r.parse_single("Tjónið nam tólf hundruðum punda.")
+    assert s and s.tree
+    assert "tólf hundruðum punda" in [t.text for t in s.terminals]
+
+
+def test_behind_and_ahead(r):
+    """'á eftir' and 'á undan' are prepositions, and may have a measure
+    of the difference in front: 'tveimur stigum á eftir Val'"""
+    for sent, phrase in (
+        (
+            "Liðið er í 2. sæti, tveimur stigum á eftir Val.",
+            "p PP to_þgf_ft_hk no_hk_ft_þgf ao P fs_þgf /P NP person_þgf_kk /NP /PP",
+        ),
+        (
+            "Fram er í fjórða sætinu, níu stigum á eftir.",
+            "PP töl_þgf_ft_hk no_hk_ft_þgf ao ao /PP",
+        ),
+        (
+            "ÍBV er núna aðeins stigi á undan Þrótti.",
+            "PP ao no_hk_et_þgf ao P fs_þgf /P NP no_et_þgf_kk /NP /PP",
+        ),
+        ("Hún gekk á undan honum.", "VP PP ao P fs_þgf /P NP pfn_kk_et_þgf /NP /PP /VP"),
+        # Only what a difference is measured in belongs to the phrase
+        (
+            "Hann fylgdi tveimur mönnum á eftir bílnum.",
+            "NP-OBJ to_ft_þgf_kk no_ft_þgf_kk PP ao P fs_þgf /P ",
+        ),
+    ):
+        s = r.parse_single(sent)
+        assert s and s.tree, sent
+        assert phrase in s.tree.flat, sent
+    # 'Liðið' at the start of a sentence is the team, not the supine of 'líða'
+    s = r.parse_single("Liðið er í öðru sæti.")
+    assert s and s.tree
+    assert s.tree.flat.startswith("S0 S-MAIN IP NP-SUBJ no_et_nf_hk /NP-SUBJ VP ")
+    s = r.parse_single("Það hefur liðið langur tími.")
+    assert s and s.tree
+    assert " VP so_sagnb /VP NP-SUBJ lo_nf_et_kk no_et_nf_kk /NP-SUBJ" in s.tree.flat
+
+
 def test_lookup_cache(r: Greynir, monkeypatch) -> None:
     """GreynirBin.lookup_g() caches its results; callers get lists of
     their own, and the cache is emptied when it is full"""
