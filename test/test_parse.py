@@ -4322,6 +4322,61 @@ def test_behind_and_ahead(r):
     assert " VP so_sagnb /VP NP-SUBJ lo_nf_et_kk no_et_nf_kk /NP-SUBJ" in s.tree.flat
 
 
+def test_measure_before_comparative(r):
+    """The difference, in the dative, before a comparative adjective or
+    adverb belongs to its phrase: 'tveimur árum eldri en hann'. It used
+    to be read as an object of the verb"""
+    for sent, phrase in (
+        (
+            "Hún er tveimur árum eldri en hann.",
+            "VP-AUX so_et_p3 /VP-AUX NP-PRD to_þgf_ft_hk no_hk_ft_þgf "
+            "lo_mst_nf_et_kvk CP-ADV-CMP ",
+        ),
+        (
+            "Tveimur árum eldri systir hans kom.",
+            "NP-SUBJ to_þgf_ft_hk no_hk_ft_þgf lo_mst_nf_et_kvk no_et_nf_kvk NP-POSS ",
+        ),
+        (
+            "Húsið er þremur metrum hærra.",
+            "NP-PRD to_þgf_ft_kk no_kk_ft_þgf lo_mst_nf_et_hk /NP-PRD",
+        ),
+        (
+            "Hann hljóp tveimur sekúndum hraðar.",
+            "ADVP to_þgf_ft_kvk no_kvk_ft_þgf ao_mst /ADVP",
+        ),
+        (
+            "Bayern er með tveimur mörkum betri markatölu.",
+            "PP P fs_þf /P NP to_þgf_ft_hk no_hk_ft_þgf lo_mst_þf_et_kvk "
+            "no_et_þf_kvk /NP /PP",
+        ),
+        ("KA er sæti ofar.", "ADVP no_hk_et_þgf ao_mst /ADVP"),
+        (
+            "Evran er fimm prósentum ódýrari í dag.",
+            "NP-PRD prósenta prósenta lo_mst_nf_et_kvk /NP-PRD",
+        ),
+        (
+            "Það er 1,8 milljörðum króna minna en í fyrra.",
+            "NP-PRD tala no_ft_kk_þgf no_ef_ft_kvk lo_mst_nf_et_hk /NP-PRD",
+        ),
+        # With 'fleiri' and 'færri', the difference is counted in anything
+        ("Þeir voru manni færri.", "NP-PRD no_et_þgf_kk lo_mst_nf_ft_kk /NP-PRD"),
+        ("Þeir voru einum færri.", "NP-PRD to_þgf_et_kk lo_mst_nf_ft_kk /NP-PRD"),
+        # Only a unit of measure is a difference: other nouns in the
+        # dative are objects of the verb
+        (
+            "Hann gaf tveimur börnum stærri gjafir.",
+            "NP-IOBJ to_ft_þgf_hk no_ft_þgf_hk /NP-IOBJ NP-OBJ lo_þf_ft_kvk ",
+        ),
+        (
+            "Þeir fylgdu þremur reglum betur en áður.",
+            "NP-OBJ to_ft_þgf_kk no_ft_þgf_kk /NP-OBJ ADVP ao_mst ",
+        ),
+    ):
+        s = r.parse_single(sent)
+        assert s and s.tree, sent
+        assert phrase in s.tree.flat, sent
+
+
 def test_lookup_cache(r: Greynir, monkeypatch) -> None:
     """GreynirBin.lookup_g() caches its results; callers get lists of
     their own, and the cache is emptied when it is full"""

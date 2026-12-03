@@ -6194,6 +6194,7 @@ LoRöðun →
 
 LoMun/fall/tala/kyn →
     'munur:kk'_þgf_et lo_mst/fall/tala/kyn # (Schengen rekur) mun öflugri gagnagrunn / (þau voru) mun frjálsari skoðana sinna
+    | MiðstigMunur lo_mst/fall/tala/kyn    # tveimur árum eldri (systir hans), 19 mörkum betri (markatölu)
 
 $score(+10) LoMun/fall/tala/kyn
 
@@ -6402,6 +6403,7 @@ LoSamanb/tala/fall/kyn →
     Lo_sb/tala/fall/kyn OgLo_sb/tala/fall/kyn?
     # Miðstig: (Ég varðveitti laxinn) [mun] betur [en bleikjuna / nú en áður]
     | MiðstigForskeyti? Lo_mst/tala/fall/kyn EnSamanb/fall?
+    | FjöldaMunur FleiriFærri/tala/fall/kyn EnSamanb/fall?
     # (Hann tók við hrósinu) [,] ýmist glaður eða með fýlusvip
     | LoSamanbFleiri/fall/tala/kyn
 
@@ -6455,8 +6457,35 @@ MiðstigForskeyti →
     | 'þrisvar_sinnum:ao'
     | 'fjórum_sinnum:ao'
     | 'mörgum_sinnum:ao'
+    | MiðstigMunur              # tveimur árum eldri, 15 krónum dýrara, sæti ofar
 
 $score(+2) MiðstigForskeyti
+
+# Munurinn í þágufalli á undan miðstigi: 'tveimur árum (eldri)',
+# 'þremur metrum (hærra)', '15 krónum (dýrari)', '2 prósentum (lægri)',
+# 'ári (yngri)', 'sæti (ofar)'
+MiðstigMunur →
+    MunurEinkunn? Tímatala_þgf/tala/kyn MunurNafnorð_þgf/tala/kyn
+    | MunurEinkunn? MunurNafnorð_þgf_et/kyn
+    | MunurEinkunn? amount
+    | MunurEinkunn? prósenta
+
+# Vegur á móti þágufallsandlagi sagnar ('er tveimur árum eldri') og
+# eignarfallslið ('með tveimur mörkum betri markatölu')
+$score(+16) MiðstigMunur
+
+# Með 'fleiri' og 'færri' er munurinn talinn í hverju sem er:
+# 'tveimur mönnum færri', 'manni færri', 'þremur atkvæðum fleiri', 'einum færri'
+FjöldaMunur →
+    MunurEinkunn? Tímatala_þgf/tala/kyn no_þgf/tala/kyn
+    | MunurEinkunn? Tímatala_þgf/tala/kyn
+    | no_et_þgf/kyn
+
+FleiriFærri/tala/fall/kyn →
+    'margur:lo'_mst/tala/fall/kyn | 'fár:lo'_mst/tala/fall/kyn
+
+FleiriFærri_nf/tala/kyn →
+    'margur:lo'_mst_nf/tala/kyn | 'fár:lo'_mst_nf/tala/kyn
 
 EnSamanb/fall →
     HeldurEn Nl/fall                             # (Ég var [mun] reiðari) en Páll
@@ -6469,6 +6498,7 @@ $score(+4) EnSamanb/fall
 LoSamanb_nf/tala/kyn →
     Lo_sb_nf/tala/kyn OgLo_sb_nf/tala/kyn?
     | MiðstigForskeyti? Lo_mst_nf/tala/kyn EnSamanb_nf? # Miðstig: (Ég var) [mun] reiðari [en Páll]
+    | FjöldaMunur FleiriFærri_nf/tala/kyn EnSamanb_nf?  # (Þeir voru) manni færri, tveimur mönnum fleiri [en við]
     # (Hann tók við hrósinu) [,] ýmist glaður eða með fýlusvip
     | LoSamanbFleiri_nf/tala/kyn
 
@@ -6599,34 +6629,47 @@ MunurÞgf →
 MunurEinkunn →
     TímaAtviksEinkunn | "aðeins:ao" | "einungis:ao" | "bara:ao"
 
-# Það sem munur er mældur í. Hér dugir ekki hvaða nafnorð sem er:
+# Það sem munur er mældur í, á undan 'á eftir'/'á undan' og á undan
+# miðstigi (MiðstigMunur). Hér dugir ekki hvaða nafnorð sem er:
 # '(fylgdi) tveimur mönnum á eftir (bílnum)', '(í ensku) úrvalsdeildinni á eftir',
-# '(án þess að) eldi (fylgi) á eftir'
+# '(án þess að) eldi (fylgi) á eftir', '(gaf) tveimur börnum stærri (gjafir)'
 MunurNafnorð_þgf_et_kk →
-    'leikur:kk'_et_þgf | 'hringur:kk'_et_þgf | 'vinningur:kk'_et_þgf | 'metri:kk'_et_þgf
-    | 'kílómetri:kk'_et_þgf | 'sentimetri:kk'_et_þgf | 'klukkutími:kk'_et_þgf | 'dagur:kk'_et_þgf
-    | 'mánuður:kk'_et_þgf
+    'leikur:kk'_et_þgf | 'hringur:kk'_et_þgf | 'vinningur:kk'_et_þgf | 'punktur:kk'_et_þgf
+    | 'flokkur:kk'_et_þgf | 'metri:kk'_et_þgf | 'kílómetri:kk'_et_þgf | 'sentimetri:kk'_et_þgf
+    | 'millimetri:kk'_et_þgf | 'fermetri:kk'_et_þgf | 'lítri:kk'_et_þgf | 'klukkutími:kk'_et_þgf
+    | 'sólarhringur:kk'_et_þgf | 'dagur:kk'_et_þgf | 'mánuður:kk'_et_þgf | 'áratugur:kk'_et_þgf
+    | 'dalur:kk'_et_þgf | 'dollari:kk'_et_þgf | 'milljarður:kk'_et_þgf
 
 MunurNafnorð_þgf_et_kvk →
-    'umferð:kvk'_et_þgf | 'lengd:kvk'_et_þgf | 'sekúnda:kvk'_et_þgf | 'mínúta:kvk'_et_þgf
-    | 'klukkustund:kvk'_et_þgf | 'vika:kvk'_et_þgf
+    'umferð:kvk'_et_þgf | 'lengd:kvk'_et_þgf | 'gráða:kvk'_et_þgf | 'prósenta:kvk'_et_þgf
+    | 'sekúnda:kvk'_et_þgf | 'mínúta:kvk'_et_þgf | 'klukkustund:kvk'_et_þgf | 'vika:kvk'_et_þgf
+    | 'míla:kvk'_et_þgf | 'króna:kvk'_et_þgf | 'evra:kvk'_et_þgf | 'milljón:kvk'_et_þgf
 
 MunurNafnorð_þgf_et_hk →
     'stig:hk'_et_þgf | 'mark:hk'_et_þgf | 'sæti:hk'_et_þgf | 'skref:hk'_et_þgf
-    | 'högg:hk'_et_þgf | 'ár:hk'_et_þgf | 'prósentustig:hk'_et_þgf | 'sekúndubrot:hk'_et_þgf
+    | 'högg:hk'_et_þgf | 'ár:hk'_et_þgf | 'prósentustig:hk'_et_þgf | 'prósent:hk'_et_þgf
+    | 'sekúndubrot:hk'_et_þgf | 'kíló:hk'_et_þgf | 'kílógramm:hk'_et_þgf | 'gramm:hk'_et_þgf
+    | 'tonn:hk'_et_þgf | 'pund:hk'_et_þgf | 'númer:hk'_et_þgf | 'þrep:hk'_et_þgf
+    | 'höfuð:hk'_et_þgf | 'atkvæði:hk'_et_þgf | 'þúsund:hk'_et_þgf
 
 MunurNafnorð_þgf_ft_kk →
-    'leikur:kk'_ft_þgf | 'hringur:kk'_ft_þgf | 'vinningur:kk'_ft_þgf | 'metri:kk'_ft_þgf
-    | 'kílómetri:kk'_ft_þgf | 'sentimetri:kk'_ft_þgf | 'klukkutími:kk'_ft_þgf | 'dagur:kk'_ft_þgf
-    | 'mánuður:kk'_ft_þgf
+    'leikur:kk'_ft_þgf | 'hringur:kk'_ft_þgf | 'vinningur:kk'_ft_þgf | 'punktur:kk'_ft_þgf
+    | 'flokkur:kk'_ft_þgf | 'metri:kk'_ft_þgf | 'kílómetri:kk'_ft_þgf | 'sentimetri:kk'_ft_þgf
+    | 'millimetri:kk'_ft_þgf | 'fermetri:kk'_ft_þgf | 'lítri:kk'_ft_þgf | 'klukkutími:kk'_ft_þgf
+    | 'sólarhringur:kk'_ft_þgf | 'dagur:kk'_ft_þgf | 'mánuður:kk'_ft_þgf | 'áratugur:kk'_ft_þgf
+    | 'dalur:kk'_ft_þgf | 'dollari:kk'_ft_þgf | 'milljarður:kk'_ft_þgf
 
 MunurNafnorð_þgf_ft_kvk →
-    'umferð:kvk'_ft_þgf | 'lengd:kvk'_ft_þgf | 'sekúnda:kvk'_ft_þgf | 'mínúta:kvk'_ft_þgf
-    | 'klukkustund:kvk'_ft_þgf | 'vika:kvk'_ft_þgf
+    'umferð:kvk'_ft_þgf | 'lengd:kvk'_ft_þgf | 'gráða:kvk'_ft_þgf | 'prósenta:kvk'_ft_þgf
+    | 'sekúnda:kvk'_ft_þgf | 'mínúta:kvk'_ft_þgf | 'klukkustund:kvk'_ft_þgf | 'vika:kvk'_ft_þgf
+    | 'míla:kvk'_ft_þgf | 'króna:kvk'_ft_þgf | 'evra:kvk'_ft_þgf | 'milljón:kvk'_ft_þgf
 
 MunurNafnorð_þgf_ft_hk →
     'stig:hk'_ft_þgf | 'mark:hk'_ft_þgf | 'sæti:hk'_ft_þgf | 'skref:hk'_ft_þgf
-    | 'högg:hk'_ft_þgf | 'ár:hk'_ft_þgf | 'prósentustig:hk'_ft_þgf | 'sekúndubrot:hk'_ft_þgf
+    | 'högg:hk'_ft_þgf | 'ár:hk'_ft_þgf | 'prósentustig:hk'_ft_þgf | 'prósent:hk'_ft_þgf
+    | 'sekúndubrot:hk'_ft_þgf | 'kíló:hk'_ft_þgf | 'kílógramm:hk'_ft_þgf | 'gramm:hk'_ft_þgf
+    | 'tonn:hk'_ft_þgf | 'pund:hk'_ft_þgf | 'númer:hk'_ft_þgf | 'þrep:hk'_ft_þgf
+    | 'höfuð:hk'_ft_þgf | 'atkvæði:hk'_ft_þgf | 'þúsund:hk'_ft_þgf
 
 # Vegur á móti 'stigi' sem nefnifalli ('er núna stigi á undan') og
 # þágufallsandlagi sagnar ('er aðeins tveimur stigum á undan',

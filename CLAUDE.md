@@ -347,7 +347,11 @@ the repository; ask for the coverage study):
   preposition with the difference in front ("tveimur stigum á eftir
   Val", FsÁEftirUndan: only what a difference is measured in may stand
   there, MunurNafnorð, or the objects of verbs are taken: "fylgdi
-  tveimur mönnum á eftir bílnum"). Two number words in a row are no
+  tveimur mönnum á eftir bílnum"); the same difference before a
+  comparative ("tveimur árum eldri en hann", "sæti ofar", "15 krónum
+  dýrari": MiðstigMunur, with the same list of units, and any noun
+  before "fleiri"/"færri": "manni færri"), which was read as a dative
+  object of the verb. Two number words in a row are no
   longer multiplied into one number ("einn þriggja sakborninga" was 3;
   `parse_phrases_1()` in `bintokenizer.py`), except after a product,
   where the old behaviour remains and the value is wrong ("þrjú hundruð
@@ -356,11 +360,12 @@ the repository; ask for the coverage study):
   only as a last resort (TímabilÍÞolfalli, -36: "var frá þrjá mánuði"),
   as it otherwise takes the objects of "taka", "fá" and others. The
   targeted samples (17 constructions, 2,016 sentences) went from 398
-  unparsed to 161. Left: "F-35 og F-16 orrustuþotur"; a noun phrase
+  unparsed to 160. Left: "F-35 og F-16 orrustuþotur"; a noun phrase
   joined with a measure before "síðar" ("tuttugu árum og fjölda
-  umfjallana síðar"); "milli tveir og þrír að stærð"; a dative of
-  difference before a comparative ("tveimur árum eldri" is read as an
-  object); "Liðið er tveimur leikjum á eftir", where "liðið" is still
+  umfjallana síðar"); "milli tveir og þrír að stærð"; a difference
+  before a comparative that stands alone as a noun phrase ("Valur er
+  með stigi minna") or after a verb with a dative object ("lék tveimur
+  mönnum færri"); "Liðið er tveimur leikjum á eftir", where "liðið" is still
   the supine of "líða" (Prefs.conf has it as a noun first, which is
   enough for "Liðið er í öðru sæti"; the stronger preference loses "Það
   hefur liðið langur tími"); amounts in ranges (see Tokenizer below).
