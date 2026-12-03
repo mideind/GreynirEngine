@@ -4377,6 +4377,88 @@ def test_measure_before_comparative(r):
         assert phrase in s.tree.flat, sent
 
 
+def test_ranges_with_til(r):
+    """A range of amounts, percentages or measures written with 'til':
+    the tokenizer joins the upper bound with its unit ('460 milljónir
+    króna', '30 prósent', '70 km/klst'), so the lower bound stands alone
+    in front of 'til', which used to be read as a preposition"""
+    for sent, phrase in (
+        (
+            "Kostnaðurinn er 200 til 460 milljónir króna.",
+            "NP-PRD tala_nf ao tala no_ft_kvk_nf no_et_kvk_nf /NP-PRD",
+        ),
+        # The first number need not have the gender of the amount
+        (
+            "Kostnaðurinn er tvö til þrjú hundruð milljónir króna.",
+            "NP-PRD to_nf ao to_ft_hk_nf no_ft_hk_nf no_ft_kvk_nf no_et_kvk_nf "
+            "/NP-PRD",
+        ),
+        (
+            "Þetta skilar um 140 til 150 milljónum króna á ári.",
+            "NP-OBJ eo tala_þgf ao tala no_ft_kvk_þgf no_ef_ft_kvk /NP-OBJ",
+        ),
+        (
+            "Tveir til þrír milljarðar króna fóru í verkið.",
+            "NP-SUBJ to_nf ao to_ft_kk_nf no_ft_kk_nf no_et_kvk_nf /NP-SUBJ",
+        ),
+        # In the genitive before a noun, and after a determiner
+        (
+            "Þetta er 200 til 300 milljóna króna kostnaður.",
+            "NP-PRD NP-POSS tala_ef ao tala no_ef_ft_kvk no_ef_ft_kvk /NP-POSS "
+            "no_et_nf_kk /NP-PRD",
+        ),
+        (
+            "Þessi 300 milljóna króna kostnaður er mikill.",
+            "NP-SUBJ fn_et_nf_kk NP-POSS tala no_ef_ft_kvk no_ef_ft_kvk /NP-POSS "
+            "no_et_nf_kk /NP-SUBJ",
+        ),
+        (
+            "Hann fékk 20 til 30 prósent atkvæða.",
+            "NP-OBJ tala ao prósenta_þf prósenta_þf NP-POSS no_ft_ef_hk /NP-POSS "
+            "/NP-OBJ",
+        ),
+        (
+            "Þeir höfðu spáð 5,1 til 5,4 prósenta verðbólgu.",
+            "NP-OBJ NP-POSS tala ao prósenta_ef prósenta_ef /NP-POSS no_et_þgf_kvk "
+            "/NP-OBJ",
+        ),
+        # The range has the case of the percentage, so it is not
+        # a possessor of the noun in front of it
+        (
+            "Verð til neytenda lækkaði um 25 til 30 prósent.",
+            "PP P fs_ef /P NP no_ft_ef_kk /NP /PP /NP-SUBJ VP VP so_1_þf_et_p3 /VP "
+            "NP-OBJ ao tala ao prósenta_þf prósenta_þf /NP-OBJ",
+        ),
+        (
+            "Hraðinn er 40 til 70 km/klst.",
+            "NP-PRD NP-MEASURE tala ao tala mælieining /NP-MEASURE /NP-PRD",
+        ),
+        ("Þar voru 200 til 300 manns.", "NP-SUBJ tala ao tala_ft_kk_nf no_kk /NP-SUBJ"),
+        (
+            "Hitinn verður á bilinu 1 til 8 stig.",
+            "NP-PRD ao ao tala_et_nf_hk ao tala_ft_nf_hk no_ft_nf_hk /NP-PRD",
+        ),
+        # 'til' is still a preposition where the cases do not agree
+        # or no amount follows
+        (
+            "Hann sendi 20 til útlanda.",
+            "NP-OBJ tala_ft_þf_kk /NP-OBJ PP P fs_ef /P NP no_ft_ef_hk /NP /PP",
+        ),
+        (
+            "Þeir fluttu 20 til 50 milljóna króna hússins.",
+            "NP-OBJ tala_ft_þf_kk /NP-OBJ PP P fs_ef /P NP tala no_ef_ft_kvk ",
+        ),
+        (
+            "Hann hækkaði verðið úr 200 krónum til 300 króna.",
+            "PP P fs_þgf /P NP tala no_ft_kvk_þgf PP P fs_ef /P NP tala "
+            "no_ef_ft_kvk /NP /PP /NP /PP",
+        ),
+    ):
+        s = r.parse_single(sent)
+        assert s is not None and s.tree is not None, sent
+        assert phrase in s.tree.flat, (sent, s.tree.flat)
+
+
 def test_lookup_cache(r: Greynir, monkeypatch) -> None:
     """GreynirBin.lookup_g() caches its results; callers get lists of
     their own, and the cache is emptied when it is full"""

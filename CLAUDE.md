@@ -358,9 +358,22 @@ the repository; ask for the coverage study):
   fjörutíu" is 12,000: numbers written out in full should be added up,
   with their "og"). A duration in the bare accusative is a time phrase
   only as a last resort (TímabilÍÞolfalli, -36: "var frá þrjá mánuði"),
-  as it otherwise takes the objects of "taka", "fá" and others. The
+  as it otherwise takes the objects of "taka", "fá" and others. A
+  range with "til" whose upper bound the tokenizer has joined with its
+  unit: amounts ("200 til 460 milljónir króna", FjárhæðarBil, also in
+  the genitive before a noun: "200 til 300 milljóna króna kostnaður"),
+  percentages ("20 til 30 prósent atkvæða", "5,1 til 5,4 prósenta
+  verðbólgu": PrósentubilTil, which has the case of the percentage, as a
+  caseless range becomes a possessor of the noun before it), measures
+  ("40 til 70 km/klst") and "200 til 300 manns"; "á bilinu" is a prefix
+  of a number. The `amount` and `prósenta` terminals take a case
+  (`amount_þf_kvk`, `prósenta_ef`). The
   targeted samples (17 constructions, 2,016 sentences) went from 398
-  unparsed to 160. Left: "F-35 og F-16 orrustuþotur"; a noun phrase
+  unparsed to 160, and a sample of 450 ranges with "til" from 80 to 37.
+  Left: "11 til 13 milljónir rúmmetra", where "til" stays a preposition
+  (a number token matches a `tala` terminal in any case, whatever case
+  its number word has, so "13 milljónir" passes for a genitive; a
+  percentage does the same as `töl`); "F-35 og F-16 orrustuþotur"; a noun phrase
   joined with a measure before "síðar" ("tuttugu árum og fjölda
   umfjallana síðar"); "milli tveir og þrír að stærð"; a difference
   before a comparative that stands alone as a noun phrase ("Valur er
@@ -368,7 +381,7 @@ the repository; ask for the coverage study):
   mönnum færri"); "Liðið er tveimur leikjum á eftir", where "liðið" is still
   the supine of "líða" (Prefs.conf has it as a noun first, which is
   enough for "Liðið er í öðru sæti"; the stronger preference loses "Það
-  hefur liðið langur tími"); amounts in ranges (see Tokenizer below).
+  hefur liðið langur tími").
 - *Sentences that parse wrongly*: against the hand-corrected gold
   standard of GreynirCorpus (4,500 development trees; keep the 500 test
   trees for final figures), labelled bracket F1 is 0.75 and 73% of the
@@ -428,8 +441,6 @@ Older items:
   ("höfðu dáið og 23 særst"); smaller items — "var lýst sem" passives,
   "hann/hún" + name, repeated "sem", þykja-subject-first; the pronoun
   "hinn" cluster ("allir hinir", "okkur hinum"); "Ætli …?" questions.
-- **Tokenizer**: amount ranges ("200 til 460 milljónir króna" strands
-  "200 til").
 - **Relative clauses** (left over from 3.10.0): stranded preposition
   after "vera" ("húsið sem hann hefur verið í"); multi-word stranded
   prepositions ("sem hún tók á móti"); "fundurinn sem halda á í dag";

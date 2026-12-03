@@ -4010,6 +4010,20 @@ Fyrirbæri_ft/fall/kyn →
     Skst? no_ft/fall/kyn                            # [Commodore PET] tölvur
     | Skst? no_gr_ft/fall/kyn Fjöldi_ft/fall/kyn    # Mennina tíu / félögin tvö
     | FyrirbæriMeðGreini_ft/fall/kyn
+    | FjárhæðarBil/fall/kyn
+
+# Bil á milli tveggja fjárhæða. Tilreiðarinn gerir einn tóka úr seinni
+# tölunni og gjaldmiðlinum, svo að fyrri talan stendur ein á undan 'til':
+# '200 til 460 milljónir króna', 'tveir til þrír milljarðar króna',
+# '(um) 140 til 150 milljónum króna', '5.000 til 10.000 krónur'
+# Fyrri talan samræmist ekki fjárhæðinni í kyni: 'tvö til þrjú hundruð
+# milljónir króna' ('tvö' á við 'hundruð', fjárhæðin er í kvenkyni)
+FjárhæðarBil/fall/kyn →
+    FjárhæðFrá/fall "til:ao" amount/fall/kyn
+
+FjárhæðFrá/fall → to/fall | töl | tala/fall
+
+$score(+12) FjárhæðarBil/fall/kyn
 
 Númer →
    'númer:hk' Tala_hk_nf
@@ -4121,6 +4135,7 @@ NlKjarni/tala/fall/kyn →
 
 NlKjarni_ft/fall/kyn →
     Prósentubil EfLiður_ft/kyn # 10-25% kvenna eru galvaskar
+    | NlPrósentubilTil/fall EfLiður_ft/kyn # 20 til 30 prósent kvenna eru galvaskar
 
 NlKjarniPrósent_hk →
     Prósentubil EfLiður_ft/kyn # 10-25% kvenna eru galvösk
@@ -4129,6 +4144,11 @@ NlKjarni_ft_nf_hk → NlKjarniPrósent_hk
 NlKjarni_ft_þf_hk → NlKjarniPrósent_hk
 NlKjarni_ft_þgf_hk → NlKjarniPrósent_hk
 NlKjarni_ft_ef_hk → NlKjarniPrósent_hk
+
+NlKjarni_ft_nf_hk → NlPrósentubilTil_nf EfLiður_ft/kyn # 20 til 30 prósent kvenna eru galvösk
+NlKjarni_ft_þf_hk → NlPrósentubilTil_þf EfLiður_ft/kyn
+NlKjarni_ft_þgf_hk → NlPrósentubilTil_þgf EfLiður_ft/kyn
+NlKjarni_ft_ef_hk → NlPrósentubilTil_ef EfLiður_ft/kyn
 
 # Umraðanir
 
@@ -4495,6 +4515,7 @@ KynlaustMagn →
 Magn/fall/tala/kyn →
     TöluorðForskeyti/tala/fall/kyn* mælieining # rúmlega 690 MW
     | tala "-:en" mælieining # 100-400 g
+    | tala "til:ao" mælieining # 40 til 70 km/klst
     | TöluorðForskeyti/tala/fall/kyn* Töluorð/tala/fall/kyn Mælieining/kyn/tala/fall # tæplega fjögurra tonna
 
 Mælieining_hk/tala/fall →
@@ -4707,7 +4728,33 @@ NlTöluorð_ft_þf_hk → Prósentubil
 NlTöluorð_ft_þgf_hk → Prósentubil
 NlTöluorð_ft_ef_hk → Prósentubil
 
+NlTöluorð_ft_nf_hk → NlPrósentubilTil_nf
+NlTöluorð_ft_þf_hk → NlPrósentubilTil_þf
+NlTöluorð_ft_þgf_hk → NlPrósentubilTil_þgf
+NlTöluorð_ft_ef_hk → NlPrósentubilTil_ef
+
 Prósentubil → TöluorðForskeyti* tala "-:en" prósenta
+
+# '20 til 30 prósent (atkvæða)', 'þrjú til fjögur prósent', '11 til 12%'.
+# Fallið er þess sem á eftir 'til' stendur ('30 prósentum' er þágufall,
+# '30%' getur verið hvaða fall sem er), svo að bilið verði ekki að
+# eignarfallslið á eftir nafnorði: 'lækkaði verð til neytenda um 25 til
+# 30 prósent'
+PrósentubilTil/fall → PrósentaFrá "til:ao" prósenta/fall
+
+PrósentaFrá → tala | töl | to
+
+# Vegur upp á móti forsetningunni 'til' með sögn sem tekur hana ('fékk 20
+# til 30 prósent atkvæða') og á móti því að prósentan sé lesin sem töluorð
+# með nafnorðinu ('37 til 38 prósenta fylgi')
+$score(+12) PrósentubilTil/fall
+
+# Bilið sem nafnliður, einn sér eða með eignarfallslið á eftir:
+# '(um) 20 til 30 prósent (atkvæða)', 'á bilinu fjögur til sex prósent'.
+# Forskeytin standa hér, en ekki í bilinu sjálfu, svo að forsetningin 'um'
+# verði ekki að forskeyti þar sem bilið stendur í eignarfalli á undan
+# nafnorði: '(reglu) um fimmtán til 25 prósenta lágmarksviðveru'
+NlPrósentubilTil/fall → TöluorðForskeyti* PrósentubilTil/fall
 
 $score(+4) Prósentubil
 
@@ -4722,6 +4769,7 @@ TöluorðForskeyti →
     | "innan_við:ao"
     | "svo:st" "sem:st"
     | "alls:ao"
+    | 'á_bilinu:ao'             # á bilinu (200 til 300 milljónir)
 
 TöluorðForskeyti/tala/fall/kyn →
     TöluorðForskeyti
@@ -4782,6 +4830,10 @@ $score(-2) Manns_hk/fall
 Manns/fall →
     eo* TöluorðForskeyti? Tala_ft_kk/fall "manns:kk"
     | eo* Talnabil "manns:kk" # 50-100 manns
+    # '200 til 300 manns', 'um tuttugu til þrjátíu þúsund manns'
+    | eo* TöluorðForskeyti? MannsFrá "til:ao" Tala_ft_kk/fall "manns:kk"
+
+MannsFrá → tala | töl
 
 
 
@@ -5417,10 +5469,12 @@ EfLiðurForskeyti →
     | 'meiri:lo'_mst_kk_ef_et 'háttur:kk'_ef_et     # meiri háttar vandræði
     | 'minni:lo'_mst_kk_ef_et 'háttur:kk'_ef_et     # minni háttar vandamál
     | Prósentubil               # (Spáð er) a.m.k. 10-20% (aukningu)
+    | eo* PrósentubilTil_ef     # (við) 4 til 5 prósenta (raunvexti)
     | eo* Prósenta              # (eigi) nú 50% (hlut í fjarskiptafyrirtækinu)
     | eo* 'hálfur:lo'_sb_ef/tala/kyn EfLiðurForskeytiKjarni/tala/kyn # [rúmlega] hálfs mánaðar bið
     | eo* lo_ef_et/kyn EfLiðurForskeytiStig/kyn # fjórða árs (nemendur), annars stigs (brunasár)
     | Magn_ef/tala/kyn          # 100 fermetra (einbýlishúsum), 10 tonna (trukk), rúmlega 690 MW (virkjun)
+    | FjárhæðarBil_ef/kyn       # 200 til 300 milljóna króna (kostnaður)
 
 # Magn, mál eða hlutfall í eignarfalli sem stendur á milli einkunnar
 # og nafnorðs (EfLiðurForskeyti stendur fremst í nafnlið, á undan einkunn)
@@ -5428,7 +5482,10 @@ EfLiðurMagn →
     eo* EfLiðurForskeytiTala/tala/kyn EfLiðurMagnKjarni/tala/kyn # (þessi) tveggja manna (hópur), (eina) 45 mínútna (æfingu)
     | eo* Prósenta              # (allan) 12% (hlut sinn)
     | Prósentubil
+    | eo* PrósentubilTil_ef
     | Magn_ef/tala/kyn          # (þessi) 70 tonna (vél)
+    | FjárhæðarBil_ef/kyn       # (þessi) 200 til 300 milljóna króna (kostnaður)
+    | eo* amount_ef             # (þessi) 300 milljóna króna (kostnaður)
 
 EfLiðurMagnKjarni/tala/kyn → no_ef/tala/kyn
 
@@ -5530,6 +5587,7 @@ TöluorðBil/fall/kyn →
 
 TöluorðBilFrá/fall/kyn →
     to_et/fall/kyn
+    | tala_et/fall/kyn
     | TöluorðBilTil/fall/kyn
 
 TöluorðBilTil/fall/kyn →
@@ -6469,6 +6527,8 @@ MiðstigMunur →
     | MunurEinkunn? MunurNafnorð_þgf_et/kyn
     | MunurEinkunn? amount
     | MunurEinkunn? prósenta
+    # 'tuttugu til þrjátíu prósentum (líklegri)', '28 til 65 prósent (meira)'
+    | MunurEinkunn? PrósentubilTil/fall
 
 # Vegur á móti þágufallsandlagi sagnar ('er tveimur árum eldri') og
 # eignarfallslið ('með tveimur mörkum betri markatölu')

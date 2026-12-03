@@ -1354,14 +1354,30 @@ class BIN_Token(Token):
         """An amount token matches an amount terminal and a noun terminal"""
         _, iso, cases, genders = cast(AmountTuple, self.t2)
         if terminal.startswith("amount"):
-            if terminal.num_variants >= 1 and terminal.variant(0).upper() != iso:
-                # An ISO currency code is specified and it does not match the token
-                return False
-            if terminal.num_variants >= 2:
-                # A case is specified as well
-                if not cases or terminal.variant(1) not in cases:
-                    # The case is not present in the token
+            # The variants of an amount terminal are an ISO currency code
+            # ('amount_isk'), a case and/or a gender ('amount_þf_kvk'),
+            # in any order. An amount without a case or a gender
+            # ('15 kr.', '$15') matches any case and gender, unless
+            # a currency code is given as well ('amount_isk_þf')
+            has_iso = False
+            for i in range(terminal.num_variants):
+                v = terminal.variant(i)
+                if v in BIN_Token.CASES:
+                    if cases is None:
+                        if has_iso:
+                            return False
+                    elif v not in cases:
+                        # The case is not present in the token
+                        return False
+                elif v in BIN_Token.GENDERS:
+                    if genders is not None and v not in genders:
+                        return False
+                elif v.upper() != iso:
+                    # An ISO currency code is specified and
+                    # it does not match the token
                     return False
+                else:
+                    has_iso = True
             # The token matches
             return True
         if not terminal.startswith("no"):
@@ -1389,8 +1405,18 @@ class BIN_Token(Token):
         return True
 
     def matches_PERCENT(self, terminal: "BIN_Terminal") -> bool:
-        """A percent token matches a number (töl) or noun terminal"""
-        if terminal.startswith("töl") or terminal.startswith("prósenta"):
+        """A percent token matches a number (töl), percent or noun terminal"""
+        if terminal.startswith("töl"):
+            return True
+        if terminal.startswith("prósenta"):
+            # A percent terminal may have a case ('prósenta_þgf'), which is
+            # then that of the token ('30 prósentum'), if it has any
+            # ('30%' does not)
+            _, cases, _ = cast(NumberTuple, self.t2)
+            if cases:
+                for c in BIN_Token.CASES:
+                    if terminal.has_variant(c) and c not in cases:
+                        return False
             return True
         # Matches number and noun terminals only
         if not terminal.startswith("no"):
