@@ -97,6 +97,7 @@ typedef const BYTE* (*MeaningsFunc)(UINT nHandle, UINT nToken);
 // depends on a property of the token (nExtra: its TKF_* flag):
 #define TF_NEEDS_FLAG    0x4000u  // Can't match a word with meanings that lacks the flag
 #define TF_IS_FLAG       0x8000u  // Matches a word with meanings iff it has the flag
+#define TF_NO_ARTICLE    0x10000u // Lemma literal with _ángr: don't match a form with the article
 
 // Verb terminal flags (TerminalSpec::nExtra of a T_CAT_SO terminal)
 #define SF_NONE          0x01u  // The terminal has the variant 'none'

@@ -264,6 +264,12 @@ The public API is defined by the exports in `src/reynir/__init__.py`.
   value: `Tilvísunarsetning/tala/p3/kyn` unifies with the `p3` slice of a
   `/tala/pers/kyn` definition, since variant expansion is purely textual
   name generation. The value must be declared as a variant first.
+- A lemma literal with the variant `_ángr` (`'stig:hk'_et_þgf_ángr`) does
+  not match a form with the definite article ("stigi", not "stiginu");
+  without it, and without `_gr`, both match. Only lemma literals take it
+  (a `GrammarError` otherwise). It is matched natively (`TF_NO_ARTICLE`)
+  and is not in the terminal names of the simple tree
+  (`simplify_terminal()`).
 - Ruff line length is 88; `E731` (lambda assignment) is ignored.
 - CI (`.github/workflows/python-package.yml`) runs ruff + pytest via
   `uv sync --locked` on Python 3.10–3.15, free-threaded 3.14t and 3.15t
@@ -337,7 +343,8 @@ the repository; ask for the coverage study):
   parser never sees a slash, see `BIN_Token._UNDERSTOOD_PUNCTUATION`, so
   the rule is a year followed by a number); "allan seinni hálfleikinn";
   "lengur en þrjá mánuði", "í meira en 500 daga"; "um það bil" as a
-  static phrase; "hundrað" where plural number words stand (BÍN has it
+  static phrase (with "sem" it is a conjunction, "um það bil sem vélin
+  lenti": Tíðartenging); "hundrað" where plural number words stand (BÍN has it
   in the singular only), "á annað hundrað"; ranges of number words
   ("þrjár til fjórar bækur", TöluorðBil); fractions ("tveir þriðju
   þeirra", NlBrot); "einn og hálfan dag"; a measure in the genitive or a
@@ -351,7 +358,14 @@ the repository; ask for the coverage study):
   comparative ("tveimur árum eldri en hann", "sæti ofar", "15 krónum
   dýrari": MiðstigMunur, with the same list of units, and any noun
   before "fleiri"/"færri": "manni færri"), which was read as a dative
-  object of the verb. Two number words in a row are no
+  object of the verb. A difference does not have the definite article
+  (`_ángr` on the units): "lauk leiknum fyrr" and "fagnaði markinu á
+  undan félögum sínum" have objects, and "frá árinu á undan" is the year
+  before. The exceptions are "skrefinu" ("skrefinu á undan", "skrefinu
+  lengra": MunurMeðGreini) and the fixed phrases "árinu eldri",
+  "deginum eldri", "höfðinu hærri" (MiðstigMeðGreini); a sample of 161
+  sentences with such a noun has 40 of the former kind and 25 of the
+  latter. Two number words in a row are no
   longer multiplied into one number ("einn þriggja sakborninga" was 3;
   `parse_phrases_1()` in `bintokenizer.py`), except after a product,
   where the old behaviour remains and the value is wrong ("þrjú hundruð
@@ -373,7 +387,11 @@ the repository; ask for the coverage study):
   Left: "11 til 13 milljónir rúmmetra", where "til" stays a preposition
   (a number token matches a `tala` terminal in any case, whatever case
   its number word has, so "13 milljónir" passes for a genitive; a
-  percentage does the same as `töl`); "F-35 og F-16 orrustuþotur"; a noun phrase
+  percentage does the same as `töl`); a number and a unit before a comparative
+  adverb, after a verb with a dative object, which is read as a
+  difference ("treysta tveimur flokkum betur en áður"; the object is
+  right there, but in "kom tveimur dögum fyrr" the difference is);
+  "F-35 og F-16 orrustuþotur"; a noun phrase
   joined with a measure before "síðar" ("tuttugu árum og fjölda
   umfjallana síðar"); "milli tveir og þrír að stærð"; a difference
   before a comparative that stands alone as a noun phrase ("Valur er

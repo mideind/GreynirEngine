@@ -4233,6 +4233,21 @@ def test_number_words(r):
             "Vatnsdalsá hafði gefið fimm laxa eftir einn og hálfan dag.",
             "NP to_et_þf_kk C st /C lo_sb_et_þf_kk no_kk_þf_et /NP",
         ),
+        # 'um það bil' is a fixed phrase, before a number...
+        (
+            "Þar voru um það bil þrjátíu gestir.",
+            "NP-SUBJ ao ao ao töl_ft_nf_kk no_ft_nf_kk /NP-SUBJ",
+        ),
+        # ...and with 'sem' it is a conjunction
+        (
+            "Um það bil sem vélin lenti hófst rigningin.",
+            "CP-ADV-TEMP C ao ao ao st /C IP NP-SUBJ no_et_nf_kvk /NP-SUBJ "
+            "VP so_0_et_p3 /VP /IP /CP-ADV-TEMP VP ",
+        ),
+        (
+            "Hann kom um það bil sem fundurinn hófst.",
+            "VP so_0_et_p3 /VP CP-ADV-TEMP C ao ao ao st /C IP NP-SUBJ ",
+        ),
     ):
         s = r.parse_single(sent)
         assert s and s.tree, sent
@@ -4300,14 +4315,36 @@ def test_behind_and_ahead(r):
             "PP töl_þgf_ft_hk no_hk_ft_þgf ao ao /PP",
         ),
         (
+            # The expected string ends before 'Þrótti', which is a noun
+            # or the name of a person, depending on the version of BÍN
             "ÍBV er núna aðeins stigi á undan Þrótti.",
-            "PP ao no_hk_et_þgf ao P fs_þgf /P NP no_et_þgf_kk /NP /PP",
+            "PP ao no_hk_et_þgf ao P fs_þgf /P NP ",
         ),
         ("Hún gekk á undan honum.", "VP PP ao P fs_þgf /P NP pfn_kk_et_þgf /NP /PP /VP"),
         # Only what a difference is measured in belongs to the phrase
         (
             "Hann fylgdi tveimur mönnum á eftir bílnum.",
             "NP-OBJ to_ft_þgf_kk no_ft_þgf_kk PP ao P fs_þgf /P ",
+        ),
+        # A difference does not have the definite article: 'markinu'
+        # is the object of the verb, although 'mark' is such a unit
+        (
+            "Hann fagnaði markinu á undan félögum sínum.",
+            "VP so_1_þgf_et_p3 /VP NP-OBJ no_et_þgf_hk PP ao P fs_þgf /P ",
+        ),
+        (
+            "Hún fylgdi leiknum á eftir með sigri.",
+            "VP so_1_þgf_et_p3 /VP NP-OBJ no_et_þgf_kk /NP-OBJ ADVP ao /ADVP ",
+        ),
+        # ...and 'árinu á undan' is the year before
+        (
+            "Tilkynningum fjölgaði um 8,2% frá árinu á undan.",
+            "PP P fs_þgf /P NP no_et_þgf_hk /NP /PP",
+        ),
+        # The exception is 'skrefinu'
+        (
+            "Valur var skrefinu á undan allan leikinn.",
+            "VP so_0_et_p3 /VP PP no_hk_et_þgf_gr ao ao /PP ",
         ),
     ):
         s = r.parse_single(sent)
@@ -4370,6 +4407,38 @@ def test_measure_before_comparative(r):
         (
             "Þeir fylgdu þremur reglum betur en áður.",
             "NP-OBJ to_ft_þgf_kk no_ft_þgf_kk /NP-OBJ ADVP ao_mst ",
+        ),
+        # ...and so is a unit with the definite article, which a
+        # difference does not have ('leik fyrr', but not 'leiknum fyrr')
+        (
+            "Hann lauk leiknum fyrr en hinir.",
+            "VP so_1_þgf_et_p3 /VP NP-OBJ no_et_þgf_kk /NP-OBJ ADVP ao_mst ",
+        ),
+        (
+            "Kjósendur treysta flokknum betur en áður.",
+            "VP so_1_þgf_ft_p3 /VP NP-OBJ no_et_þgf_kk /NP-OBJ ADVP ao_mst ",
+        ),
+        (
+            "Hún gaf leiknum hærri einkunn en ég.",
+            "NP-IOBJ no_et_þgf_kk /NP-IOBJ NP-OBJ lo_þf_et_kvk no_et_þf_kvk /NP-OBJ",
+        ),
+        (
+            "Þeir luku umferðunum betur en við.",
+            "VP so_1_þgf_ft_p3 /VP NP-OBJ no_ft_þgf_kvk /NP-OBJ ADVP ao_mst ",
+        ),
+        (
+            "Hann hélt höfðinu hærra en áður.",
+            "VP so_1_þgf_et_p3 /VP NP-OBJ no_et_þgf_hk /NP-OBJ ADVP ao_mst ",
+        ),
+        # ...except in a few fixed phrases
+        ("Hún gekk skrefinu lengra og hætti.", "ADVP no_hk_et_þgf_gr ao_mst /ADVP"),
+        (
+            "Söngkonan varð árinu eldri í gær.",
+            "VP-AUX so_et_p3 /VP-AUX NP-PRD no_hk_et_þgf_gr lo_mst_nf_et_kvk /NP-PRD",
+        ),
+        (
+            "Þær þýsku voru höfðinu hærri en stelpurnar okkar.",
+            "NP-PRD no_hk_et_þgf_gr lo_mst_nf_ft_kvk CP-ADV-CMP ",
         ),
     ):
         s = r.parse_single(sent)
