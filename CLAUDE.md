@@ -288,22 +288,24 @@ The public API is defined by the exports in `src/reynir/__init__.py`.
 Potential next steps from the 2026 grammar-coverage study (see release
 notes for 3.9.0), from the 3.10.0 work, from the performance work of
 4.0.0, from the free-threading work of 4.1.0 and from the work on
-parse quality of 4.2.0; none started.
+parse quality of 4.2.0 and after; none started.
 
 **Measured priorities (November 2026).** Two measurements, both to be
 repeated before and after a change (the data and scripts are outside
 the repository; ask for the coverage study):
 
 - *Sentences that do not parse*: 404 of a fixed sample of 5,000 news
-  sentences of 2026 (8.1%) with 4.1.0, 346 (6.9%) with 4.2.0, and 326
-  (6.5%) since the work on dates, numbers and measures (December 2026).
+  sentences of 2026 (8.1%) with 4.1.0, 346 (6.9%) with 4.2.0, 326
+  (6.5%) since the work on dates, numbers and measures and 303 (6.1%)
+  since that on fixed phrases and verb frames (both December 2026).
   Of the 404, 232 are gaps in the grammar or the
   vocabulary, each diagnosed with a minimal failing sentence and a
   minimal parsing one. By size: names (43, of which 26 parse since the
   work on names described below), dates, numbers and measures (23, of
-  which 20 parse since the work described below), fixed phrases (20:
-  "af hálfu", "eitthvað slíkt"),
-  punctuation (19: a clause in parentheses), verb frames (13), word
+  which 20 parse since the work described below), fixed phrases (20,
+  of which 15 parse now: "af hálfu", "eitthvað slíkt"),
+  punctuation (19: a clause in parentheses), verb frames (13, of which
+  10 parse now), word
   order after a fronted element (13: "Þá kasta læknarnir fram tölum",
   "Í dag er spáð rigningu"), gapping (12), agreement stricter than usage
   (12: "Henni fylgir rigning og snjókoma"), "sem" phrases (11: "Þá
@@ -400,6 +402,78 @@ the repository; ask for the coverage study):
   the supine of "líða" (Prefs.conf has it as a noun first, which is
   enough for "Liðið er í öðru sæti"; the stronger preference loses "Það
   hefur liðið langur tími").
+- *Fixed phrases and verb frames* (December 2026): a genitive phrase
+  that stands uninflected as a modifier ("ýmiss konar vörur", "alls kyns
+  fólk", "minni háttar bál": EinkunnKonar, a closed list of words, so
+  "lítils bónda sonur" stays a possessor) and at the end of a list
+  ("sjampó og þess háttar": OgÞessHáttar, which loses to the modifier
+  when a noun follows); "af hálfu", "hinum megin" and the like, and
+  "það sem eftir var" as prepositions with the genitive
+  (Prepositions.conf; "hinu megin" alone is a static adverb, "hvoru
+  megin" a question word); "það sem eftir lifði leiks" as an adverbial
+  of time with any noun phrase, not time nouns only (ÞaðSemEftirLifir,
+  +48 against the relative clause that "lifa" with a genitive makes of
+  it; "hélt út það sem eftir lifði leiks" still has it as the object);
+  "sem fyrr", "sem áður" (SemFyrr, -16, as
+  "sem" is a conjunction when a clause follows: "þar sem áður var
+  þyrlupallur"); "nú þegar" as a conjunction, but only before a clause
+  that has its subject first (TíðartengingNúÞegar: in "Nú þegar hefur
+  hann heimsótt 25 skóla" the two are adverbs; of 60 sentences that
+  begin with them, 51 are read right, 23 before); "að meginstefnu
+  til", "að mestu leyti" as static adverbs (not "að stórum hluta",
+  which took "að stórum hluta verksins" apart); "eitthvað slíkt",
+  "öðru slíku" (SlíkurForskeyti); "flestir hverjir", "flestir
+  litblindir" (MargirLo), "hver og einn hópur", "flestöll þeirra";
+  "alls óvíst"; "fólk víðs vegar um landið" (VíðsVegar, -8, as the
+  adverb mostly belongs to the clause: "eiga sér stað víðs vegar um
+  heiminn"); a difference before
+  "yfir"/"undir" ("tveimur mörkum yfir", "þremur höggum undir pari":
+  in FsÁEftirUndan). Verbs: "heyra" with an accusative and an
+  infinitive (those verbs are a closed list of lemma literals, in three
+  places: So_1_þf_nh); "meta" with an object and its predicate ("mat
+  svörin ótrúverðug"); "lifa" with a genitive ("þegar mínúta lifði
+  leiks"); "rústa" with a dative is no longer an `$error` (about 50 of
+  60 examples in news text have the dative, one the accusative), so
+  GreynirCorrect no longer suggests the accusative; a dative experiencer
+  with one of 17 adjectives ("Honum er ómögulegt að ...":
+  LoÞgfNhAlgeng); verbs that BÍN has and Verbs.conf did not (dekka,
+  einkavæða, kortleggja, útvista, stórfjölga and others). The
+  targeted samples (23 constructions, 1,355 sentences) went from 213
+  unparsed to 107. What this taught about the configuration:
+  - A verb that is not in Verbs.conf only matches terminals without
+    arguments. There are 13 such tokens in the 5,000 sentences, so the
+    verbs were added one by one and no fallback was made.
+  - A frame without arguments lets the `-andi` form of the verb be read
+    as a present participle (the reducer's +12): with a bare "leigja",
+    "Leigjandi greiðir" needed `leigjandi so <<< no` in Prefs.conf.
+    Such a frame also competes with the transitive one where the object
+    is elsewhere ("sem auðvelt er að leiðrétta"): a bare "leiðrétta" was
+    tried and dropped, a bare "leigja" has -4.
+  - A frame with a fixed noun ("lifa |líf_hk_et_þgf") or a clause
+    (`nh`, `nhx`) is not used by the parser
+    (`VerbFrame.create_from_config()` skips it): "lifa góðu lífi" did
+    not parse until "lifa" got a plain dative frame.
+  - A static phrase is taken before the grammar sees the words, so it
+    must be right wherever it occurs: "hinu megin" as an adverb cost
+    "refsaði hinu megin" its reading until "refsa" got a frame without
+    an object, and "það sem eftir lifir" as a static preposition took
+    the words from the rule that the grammar has for them.
+  - Giving an adjective the dative in AdjectivePredicates.conf opens
+    `lo_..._sþgf` terminals for it everywhere ("um mögulega uppbyggingu"
+    became an adjective with a dative argument): tried for the
+    experiencer adjectives and reverted, hence the closed list in the
+    grammar. Its subject may not be neuter singular, as "Því er
+    nauðsynlegt að ..." is "þess vegna"; "Fólki er ómögulegt að ..." is
+    thereby not covered.
+  Left: "upplifa sig öruggan" (the frame `upplifa þf |þf` took
+  the adverbs and nouns after other objects of "upplifa" as predicates;
+  "telja" has the same weakness: "telja sig öruggt heima"); "margar
+  hverjar" between an object and its predicate ("segir afurðirnar
+  margar hverjar góðar"); "eitthvað" as an adverb of degree ("eitthvað
+  slasaður": as a modifier it made predicates of subjects like
+  "eitthvað gruggugt"); "norðan hvassviðri"; "eiga ekki annars kost";
+  "sem minnst um" with a stranded preposition; "sögðu óþarfi að fara";
+  "ýmislegt þess háttar" after its noun.
 - *Sentences that parse wrongly*: against the hand-corrected gold
   standard of GreynirCorpus (4,500 development trees; keep the 500 test
   trees for final figures), labelled bracket F1 is 0.75 and 73% of the

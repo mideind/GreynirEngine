@@ -4528,6 +4528,220 @@ def test_ranges_with_til(r):
         assert phrase in s.tree.flat, (sent, s.tree.flat)
 
 
+def test_fixed_phrases(r):
+    """Fixed phrases and small words that had no analysis, or only one
+    by chance"""
+    for sent, phrase in (
+        # 'af hálfu' is a preposition with the genitive
+        (
+            "Þessu var hafnað af hálfu stjórnvalda.",
+            "PP P ao fs_ef /P NP no_ft_ef_hk /NP /PP",
+        ),
+        # A genitive phrase as a modifier: 'ýmiss konar', 'alls kyns',
+        # 'minni háttar'
+        (
+            "Hún selur ýmiss konar vörur.",
+            "NP-OBJ lo_sb_ef_et_kk ao no_ft_þf_kvk /NP-OBJ",
+        ),
+        (
+            "Alls kyns fólk kom á fundinn.",
+            "NP-SUBJ fn_ef_et_kk no_hk_ef_et no_et_nf_hk /NP-SUBJ",
+        ),
+        (
+            "Minni háttar bál logaði í íbúðinni.",
+            "NP-SUBJ lo_mst_ef_et_kk no_kk_ef_et no_et_nf_hk /NP-SUBJ",
+        ),
+        # A genitive is still a possessor where the words are not the fixed ones
+        (
+            "Hann er sonur lítils bónda.",
+            "NP-PRD no_et_nf_kk NP-POSS lo_ef_et_kk no_et_ef_kk /NP-POSS /NP-PRD",
+        ),
+        # 'og þess háttar' ends a list, unless a noun follows
+        (
+            "Hann selur sjampó og þess háttar.",
+            "NP-OBJ no_et_þf_hk st fn_ef_et_kk no_kk_ef_et /NP-OBJ",
+        ),
+        (
+            "Hann selur sjampó og þess háttar vörur.",
+            "NP-OBJ no_et_þf_hk C st /C fn_ef_et_kk no_kk_ef_et no_ft_þf_kvk /NP-OBJ",
+        ),
+        # 'hinum megin', 'beggja megin': adverbs, and prepositions with
+        # the genitive; 'hvoru megin' is a question word
+        (
+            "Hann býr hinum megin götunnar.",
+            "PP P ao fs_ef /P NP no_et_ef_kvk /NP /PP",
+        ),
+        (
+            "Þeir stóðu beggja megin við borðið.",
+            "VP so_0_ft_p3 /VP ADVP ao ao /ADVP PP P fs_þf /P NP no_et_þf_hk /NP /PP",
+        ),
+        (
+            "Ég veit hvoru megin ég ætla að sitja.",
+            "CP-QUE-OBJ ADVP ao ao /ADVP IP NP-SUBJ pfn_et_nf /NP-SUBJ",
+        ),
+        # 'sem fyrr', 'sem áður' as adverbials; 'sem' is still a
+        # relative pronoun where a clause follows
+        (
+            "Íranir hafna því sem fyrr.",
+            "NP-OBJ pfn_hk_et_þgf /NP-OBJ ADVP st ao /ADVP",
+        ),
+        (
+            "Maðurinn sem áður var nefndur kom aftur.",
+            "NP-SUBJ no_et_nf_kk CP-REL C stt /C IP ADVP ao /ADVP",
+        ),
+        # 'nú þegar' as a conjunction, and as an adverb
+        (
+            "Nú þegar hann er farinn kemur nýr leikmaður.",
+            "CP-ADV-TEMP C ao st /C IP NP-SUBJ pfn_kk_et_nf /NP-SUBJ",
+        ),
+        (
+            "Hann er nú þegar farinn.",
+            "NP-PRD eo eo lo_sb_nf_et_kk /NP-PRD",
+        ),
+        (
+            "Slík miðlun er að meginreglu til ekki leyfileg.",
+            "NP-PRD eo eo eo eo lo_sb_nf_et_kvk /NP-PRD",
+        ),
+        (
+            "Þetta kom að mestu leyti frá þeim.",
+            "VP so_0_et_p3 /VP ADVP ao ao ao /ADVP PP",
+        ),
+        # A pronoun or a quantifier with 'slíkur', 'hver' or an adjective
+        ("Hann sá eitthvað slíkt.", "NP-OBJ fn_et_þf_hk fn_et_þf_hk /NP-OBJ"),
+        ("Hann beitti öðru slíku.", "NP-OBJ fn_et_þgf_hk fn_et_þgf_hk /NP-OBJ"),
+        (
+            "Flestir hverjir stunda útflutning.",
+            "NP-SUBJ lo_sb_ft_nf_kk fn_ft_nf_kk /NP-SUBJ",
+        ),
+        (
+            "Flestir litblindir sjá liti.",
+            "NP-SUBJ lo_sb_ft_nf_kk lo_nf_ft_kk /NP-SUBJ",
+        ),
+        (
+            "Hver og einn hópur fær dómara.",
+            "NP-SUBJ fn_et_nf_kk st fn_et_nf_kk no_et_nf_kk /NP-SUBJ",
+        ),
+        (
+            "Flestöll þeirra koma.",
+            "NP-SUBJ fn_ft_nf_hk NP-POSS pfn_hk_ft_ef /NP-POSS /NP-SUBJ",
+        ),
+        (
+            "Það er alls óvíst hvort hann kemur.",
+            "NP-PRD ao lo_sb_nf_et_hk /NP-PRD CP-QUE",
+        ),
+        (
+            "Fréttaritarar vítt og breitt um landið hafa sent okkur myndir.",
+            "NP-SUBJ no_ft_nf_kk ao st ao PP P fs_þf /P NP no_et_þf_hk /NP /PP "
+            "/NP-SUBJ",
+        ),
+        # 'það sem eftir lifði' with any noun phrase is an adverbial of
+        # time, not a relative clause or the object of the verb
+        (
+            "Liðið hélt forystunni það sem eftir lifði leiks.",
+            "ADVP-TIMESTAMP-REL pfn_hk_nf_et st ao VP so_0_gm_et_p3 /VP "
+            "NP no_et_ef_kk /NP /ADVP-TIMESTAMP-REL",
+        ),
+        (
+            "Hann sat inni það sem eftir lifði dags.",
+            "ADVP-TIMESTAMP-REL pfn_hk_nf_et st ao VP so_0_gm_et_p3 /VP "
+            "no_kk_ef_et /ADVP-TIMESTAMP-REL",
+        ),
+        # 'það sem eftir var' is a preposition, as 'það sem eftir er'
+        (
+            "Hann spilar ekki það sem eftir var tímabils.",
+            "PP P ao ao ao fs_ef /P NP no_et_ef_hk /NP /PP",
+        ),
+        # A difference before 'yfir' and 'undir', as before 'á eftir'
+        (
+            "Stjarnan komst tveimur mörkum yfir.",
+            "VP so_0_et_p3 /VP PP to_þgf_ft_hk no_hk_ft_þgf ao /PP",
+        ),
+        (
+            "Hitinn var tveimur gráðum yfir meðallagi.",
+            "PP to_þgf_ft_kvk no_kvk_ft_þgf P fs_þgf /P NP no_et_þgf_hk /NP /PP",
+        ),
+        # Without a difference, 'yfir' is the preposition it was
+        (
+            "Fáninn blakti yfir húsinu.",
+            "VP so_0_et_p3 /VP PP P fs_þgf /P NP no_et_þgf_hk /NP /PP",
+        ),
+    ):
+        s = r.parse_single(sent)
+        assert s is not None and s.tree is not None, sent
+        assert phrase in s.tree.flat, (sent, s.tree.flat)
+
+
+def test_verb_and_adjective_frames(r):
+    """Verbs that lacked a frame in Verbs.conf, and adjectives with a
+    dative experiencer and an infinitive"""
+    for sent, phrase in (
+        # 'heyra' takes an accusative with an infinitive, as 'sjá' does
+        (
+            "Ég heyrði hann syngja.",
+            "VP so_1_þf_gm_et_p1 /VP IP NP pfn_kk_et_þf /NP VP so_0_nh /VP /IP",
+        ),
+        # An object and its predicate, as with 'telja'
+        (
+            "Dómari mat svör þeirra ótrúverðug.",
+            "VP so_2_þf_þf_et_p3 /VP NP-IOBJ no_ft_þf_hk NP-POSS pfn_kk_ft_ef "
+            "/NP-POSS /NP-IOBJ NP-OBJ lo_sb_ft_þf_hk /NP-OBJ",
+        ),
+        (
+            "Stjórnin rústaði landinu.",
+            "VP so_1_þgf_et_p3 /VP NP-OBJ no_et_þgf_hk /NP-OBJ",
+        ),
+        (
+            "Þeim hefur stórfjölgað.",
+            "NP-SUBJ pfn_kk_ft_þgf /NP-SUBJ VP-AUX so_et_p3 /VP-AUX VP "
+            "so_subj_sagnb_þgf /VP",
+        ),
+        (
+            "Dómstóllinn skilorðsbatt dóminn.",
+            "VP so_1_þf_et_p3 /VP NP-OBJ no_et_þf_kk /NP-OBJ",
+        ),
+        (
+            "Þeir vilja einkavæða bankann.",
+            "VP so_1_þf_nh /VP NP-OBJ no_et_þf_kk /NP-OBJ",
+        ),
+        ("Það verður að forgangsraða.", "IP-INF TO nhm /TO VP so_0_nh /VP /IP-INF"),
+        ("Hann er að leigja.", "IP-INF TO nhm /TO VP so_0_nh /VP /IP-INF"),
+        # 'leigjandi' is still a noun
+        (
+            "Leigjandi greiðir kostnaðinn.",
+            "NP-SUBJ no_et_nf_kk /NP-SUBJ VP VP so_1_þf_et_p3 /VP",
+        ),
+        (
+            "Staðan var jöfn þegar ein mínúta lifði leiks.",
+            "VP so_1_ef_et_p3 /VP NP-OBJ no_et_ef_kk /NP-OBJ",
+        ),
+        ("Hann lifði stríðið.", "VP so_1_þf_et_p3 /VP NP-OBJ no_et_þf_hk /NP-OBJ"),
+        (
+            "Hann lifði góðu lífi.",
+            "VP so_1_þgf_et_p3 /VP NP-OBJ lo_þgf_et_hk no_et_þgf_hk /NP-OBJ",
+        ),
+        # A dative experiencer with an adjective and an infinitive
+        (
+            "Honum er ómögulegt að sjá áhættuna.",
+            "IP NP-SUBJ pfn_kk_et_þgf /NP-SUBJ VP so_et_p3 /VP NP-PRD "
+            "lo_nf_et_hk_sb /NP-PRD /IP IP-INF TO nhm /TO",
+        ),
+        (
+            "Okkur var nauðsynlegt að fara.",
+            "IP NP-SUBJ pfn_ft_þgf /NP-SUBJ VP so_et_p3 /VP NP-PRD lo_nf_et_hk_sb "
+            "/NP-PRD /IP IP-INF",
+        ),
+        # 'Því' at the start of such a sentence is 'therefore', not
+        # an experiencer
+        (
+            "Því er ómögulegt að segja til um það.",
+            "S-PREFIX C st /C /S-PREFIX S-MAIN IP VP VP so_0_et_p3 /VP",
+        ),
+    ):
+        s = r.parse_single(sent)
+        assert s is not None and s.tree is not None, sent
+        assert phrase in s.tree.flat, (sent, s.tree.flat)
+
+
 def test_lookup_cache(r: Greynir, monkeypatch) -> None:
     """GreynirBin.lookup_g() caches its results; callers get lists of
     their own, and the cache is emptied when it is full"""
