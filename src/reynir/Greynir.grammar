@@ -551,6 +551,16 @@ Tíðarsetning →
     | Tíðartenging BeygingarliðurMeðUmröðun
     | Tíðartenging BeygingarliðurTími
     | Tíðartenging BeygingarliðurMeðLepp
+    # 'Nú þegar (hann er farinn kemur nýr leikmaður)': aðeins með frumlagi
+    # á undan sögn, því að 'Nú þegar hefur hann (heimsótt 25 skóla)' er
+    # ekki aukasetning
+    | TíðartengingNúÞegar BeygingarliðurÁnUmröðunar
+
+TíðartengingNúÞegar →
+    "nú:ao" "þegar:st"
+
+# Vegur á móti 'Nú þegar vetur (nálgast)' sem nafnlið með atviksorðum
+$score(+32) TíðartengingNúÞegar
 
 Tilgangssetning → 
     Tilgangstenging BeygingarliðurÁnUmröðunar
@@ -752,6 +762,7 @@ SpurnarAtviksorðÁnHvert →
     "hvernig:ao" | 'af:fs'_þgf 'hver:fn'_þgf_et_hk | "hví:ao" | "afhverju:ao"
     | 'til:fs'_ef 'hver:fn'_ef_et_hk | 'hver:fn'_ef_et_hk 'vegna:fs'_ef
     | 'hvar:ao' | 'hvaðan:ao' | 'hvenær:ao' | 'hví:ao'
+    | 'hvoru_megin:ao' | 'hvorum_megin:ao'
 
 SpurnarSamtenging →
     "hvort:st" AðvörunAð?
@@ -1630,6 +1641,24 @@ SetningAukafallForgangur →
 BeygingarliðurLoÞgf →
     # Öllum er [það] frjálst
     NlFrumlag_þgf HjSögnLhÞt_et_p3 'það:pfn'_hk_et_nf? FsAtv? LoÞgfNh
+    # Honum er [það] ómögulegt, okkur er nauðsynlegt
+    # Með algengum lýsingarorðum er frumlagið ekki hvorugkyn í eintölu:
+    # 'Því er nauðsynlegt (að ...)', 'Því er ómögulegt (að ...)' merkir
+    # oftast 'þess vegna'
+    | NlFrumlag_þgf_ft/pers/kyn HjSögnLhÞt_et_p3 'það:pfn'_hk_et_nf? FsAtv? LoÞgfNhAlgeng
+    | NlFrumlag_þgf_et/pers/nkyn HjSögnLhÞt_et_p3 'það:pfn'_hk_et_nf? FsAtv? LoÞgfNhAlgeng
+
+# '(Honum er) ómögulegt (að sjá áhættuna)', '(okkur er) nauðsynlegt (að fara)'
+LoÞgfNhAlgeng →
+    'ómögulegur:lo'_nf_et_hk_sb | 'mögulegur:lo'_nf_et_hk_sb
+    | 'ókleifur:lo'_nf_et_hk_sb | 'kleifur:lo'_nf_et_hk_sb
+    | 'ófær:lo'_nf_et_hk_sb | 'fær:lo'_nf_et_hk_sb
+    | 'nauðsynlegur:lo'_nf_et_hk_sb | 'lífsnauðsynlegur:lo'_nf_et_hk_sb
+    | 'erfiður:lo'_nf_et_hk_sb | 'auðveldur:lo'_nf_et_hk_sb
+    | 'hollur:lo'_nf_et_hk_sb | 'óhollur:lo'_nf_et_hk_sb
+    | 'eðlilegur:lo'_nf_et_hk_sb | 'tamur:lo'_nf_et_hk_sb
+    | 'leyfilegur:lo'_nf_et_hk_sb | 'óleyfilegur:lo'_nf_et_hk_sb
+    | 'óskiljanlegur:lo'_nf_et_hk_sb
 
 # Lýsingarorð sem geta staðið með aukafalli og nafnháttarsetningu
 LoÞgfNh →
@@ -2957,6 +2986,7 @@ So_1_þf_nh/tala/pers →
     | 'láta:so'_1_þf_gm/tala/pers
     | 'álíta:so'_1_þf_gm/tala/pers
     | 'sjá:so'_1_þf_gm/tala/pers
+    | 'heyra:so'_1_þf_gm/tala/pers
     | 'kveða:so'_1_þf_gm/tala/pers
     | 'sýna:so'_1_þf_gm/tala/pers
     | 'finna:so'_1_þf_gm/tala/pers
@@ -2975,6 +3005,7 @@ So_1_þf_nh →
     | 'láta:so'_1_þf_gm_nh
     | 'álíta:so'_1_þf_gm_nh
     | 'sjá:so'_1_þf_gm_nh
+    | 'heyra:so'_1_þf_gm_nh
     | 'kveða:so'_1_þf_gm_nh
     | 'sýna:so'_1_þf_gm_nh
     | SoHorfaÁ
@@ -3005,6 +3036,7 @@ So_1_þf_nh_sagnb →
     | 'láta:so'_1_þf_sagnb
     | 'álíta:so'_1_þf_sagnb
     | 'sjá:so'_1_þf_sagnb
+    | 'heyra:so'_1_þf_sagnb
     | 'kveða:so'_1_þf_sagnb
     | 'sýna:so'_1_þf_sagnb
 
@@ -3939,12 +3971,34 @@ Einkunn/tala/fall/kyn →
     | TöluorðEinkunn/tala/fall/kyn  # [samtals] þrjá (gangandi menn) / [hátt í] 26
     | EignarFornafn                 # 'okkar/ykkar/hans/hennar/þess/þeirra' (pfn)
     | GreinirMeðLo/tala/fall/kyn 
+    | EinkunnKonar                  # ýmiss konar (vörur), minni háttar (bál)
 
 # 'Skjölin voru mörg hundruð síður', 'Í húsinu voru fleiri þúsund hænur', 'hún saknaði mörg hundruð hálsmena'
 Einkunn_ft/fall/kyn →
     HundruðForskeyti Hundruð
 
 $score(+4) Einkunn/tala/fall/kyn
+
+# Eignarfallsliður sem stendur óbeygður sem einkunn: 'ýmiss konar
+# (vörur)', 'alls kyns (fólk)', 'þess háttar (mál)', 'minni háttar (bál)'.
+# Orðin eru föst, svo að 'lítils bónda (sonur)' er eftir sem áður eignarfallsliður.
+EinkunnKonar →
+    KonarForskeyti KonarOrð
+    | HáttarForskeyti 'háttur:kk'_ef_et
+
+KonarOrð →
+    "konar:ao" | 'kyn:hk'_ef_et | 'lag:hk'_ef_et | 'háttur:kk'_ef_et
+
+KonarForskeyti →
+    'allur:fn'_ef_et_kk | 'margur:lo'_sb_ef_et_kk | 'ýmis:lo'_sb_ef_et_kk
+    | 'annar:fn'_ef_et_kk | 'einhver:fn'_ef_et_kk | 'nokkur:fn'_ef_et_kk
+    | 'samur:fn'_ef_et_kk | 'sá:fn'_ef_et_kk | 'hver:fn'_ef_et_kk
+    | 'enginn:fn'_ef_et_kk | 'þessi:fn'_ef_et_kk | 'einn:lo'_sb_ef_et_kk
+
+HáttarForskeyti →
+    'lítill:lo'_mst_ef_et_kk | 'mikill:lo'_mst_ef_et_kk | 'mikill:lo'_sb_ef_et_kk
+
+$score(+12) EinkunnKonar
 
 HundruðForskeyti → 'margur:lo'_sb_hk_nf_ft | 'margur:lo'_mst_hk_nf_ft # mörg, fleiri
 
@@ -3961,6 +4015,10 @@ $score(+8) TöluorðEinkunn/tala/fall/kyn
 # fremur en að þau standi sjálfstæð
 FornafnEinkunn/tala/fall/kyn →
     Fornafn/tala/fall/kyn
+
+# 'hver og einn (hópur)'
+FornafnEinkunn_et/fall/kyn →
+    'hver:fn'_et/fall/kyn "og:st" 'einn:fn'_et/fall/kyn
 
 $score(+18) FornafnEinkunn/tala/fall/kyn
 
@@ -4105,6 +4163,7 @@ NlKjarni_ft/fall/kyn →
     | 'báðir:fn'_ft/fall/kyn EfLiður_ft/kyn
     | 'fáeinir:fn'_ft/fall/kyn EfLiður_ft/kyn
     | 'flestallir:fn'_ft/fall/kyn EfLiður_ft/kyn
+    | 'flestallur:fn'_ft/fall/kyn EfLiður_ft/kyn
     | 'flestir:fn'_ft/fall/kyn EfLiður_ft/kyn
     | 'ýmis:fn'_ft/fall/kyn EfLiður_ft/kyn
     | 'þónokkur:fn'_ft/fall/kyn EfLiður_ft/kyn
@@ -4364,6 +4423,22 @@ NeittSlíkt/fall → 'neinn:fn'_et_hk/fall 'slíkur:fn'_et_hk/fall
 
 $score(+4) NeittSlíkt/fall
 
+# 'eitthvað slíkt', 'öðru slíku', 'ekkert slíkt', 'margt slíkt'
+NlFornafn/tala/fall/kyn →
+    SlíkurForskeyti/tala/fall/kyn 'slíkur:fn'/tala/fall/kyn
+
+SlíkurForskeyti/tala/fall/kyn →
+    'einhver:fn'/tala/fall/kyn | 'enginn:fn'/tala/fall/kyn | 'annar:fn'/tala/fall/kyn
+    | 'nokkur:fn'/tala/fall/kyn | 'allur:fn'/tala/fall/kyn | 'margur:lo'_sb/tala/fall/kyn
+    | 'ýmis:lo'_sb/tala/fall/kyn | 'fár:lo'_sb/tala/fall/kyn
+
+$score(+16) SlíkurForskeyti/tala/fall/kyn
+
+# 'margir hverjir', 'flestir hverjir', 'sumir hverjir' sem sjálfstæður nafnliður
+NlFornafn_ft/fall/kyn →
+    'margur:lo'_sb_ft/fall/kyn 'hver:fn'_ft/fall/kyn
+    | 'sumur:fn'_ft/fall/kyn 'hver:fn'_ft/fall/kyn
+
 NlFornafn_et_nf_hk → AllurFornafn_nf
 NlFornafn_et_þf_hk → AllurFornafn_þf
 NlFornafn_et_þgf_hk → AllurFornafn_þgf
@@ -4435,6 +4510,15 @@ NlFornafn/tala/fall/kyn →
     | 'fjölmargur:lo'_sb/tala/fall/kyn 'annar:fn'/tala/fall/kyn
     | AtviksliðurEinkunn* 'fár:lo'_sb/tala/fall/kyn 'annar:fn'/tala/fall/kyn
     | AtviksliðurEinkunn* 'örfár:lo'_sb/tala/fall/kyn 'annar:fn'/tala/fall/kyn
+    | MargirLo/tala/fall/kyn
+
+# 'margir fátækir', 'flestir litblindir', 'fáir útvaldir'
+MargirLo/tala/fall/kyn →
+    AtviksliðurEinkunn* 'margur:lo'_sb/tala/fall/kyn LoLiður/tala/fall/kyn
+    | AtviksliðurEinkunn* 'fár:lo'_sb/tala/fall/kyn LoLiður/tala/fall/kyn
+
+# 'margir aðrir' er lýsingarorð og fornafn, ekki tvö lýsingarorð
+$score(-4) MargirLo/tala/fall/kyn
 
 # Sértilvik þar sem "ýmislegt annað" er sjálfstæður nafnliður:
 # 'Ýmislegt annað (bendir til þess að Jón sé þjófurinn)'
@@ -6119,7 +6203,7 @@ KommuEndir/fall/kyn →
     | 'og_fleira:ao' KommaSemíkomma?
     | 'og_margt_fleira:ao' KommaSemíkomma?
     | 'og_svo_framvegis:ao' KommaSemíkomma?
-    | 'og_þess_háttar:ao' KommaSemíkomma?
+    | OgÞessHáttar KommaSemíkomma?
 
 # Hvetja til eins langra lista og mögulegt er
 $score(+6) KommuSamtenging/fall/kyn
@@ -6137,7 +6221,14 @@ KommuEndir/fall →
     | 'og_fleira:ao' KommaSemíkomma?
     | 'og_margt_fleira:ao' KommaSemíkomma?
     | 'og_svo_framvegis:ao' KommaSemíkomma?
-    | 'og_þess_háttar:ao' KommaSemíkomma?
+    | OgÞessHáttar KommaSemíkomma?
+
+# (sjampó) og þess háttar, (bækur) og þess konar
+OgÞessHáttar →
+    "og:st" 'sá:fn'_ef_et_kk KonarOrð
+
+# Standi nafnorð á eftir er 'þess háttar' einkunn þess
+$score(-20) OgÞessHáttar
 
 # Runa af nafnliðum í tilteknu falli sem endar á "eða X"
 
@@ -6288,6 +6379,7 @@ $score(+6) LoSemLo/fall/tala/kyn    # Tilbrigði 3.1, eina sem þarf að toggla.
 # rekast á fornafnið.
 LoAtviksliður →
     eo | 'enginn:fn'_hk_et_nf | "þó:ao"? "nokkuð:ao" | LoAtvÞað
+    | "alls:ao"                 # alls óvíst, alls ófær
 
 LoAtvÞað →
     'sá:fn'_hk_nf_et
@@ -6688,6 +6780,16 @@ $score(+4) FsVegnaEftirNl
 FsÁEftirUndan →
     MunurÞgf? ÁEftirUndan Nl_þgf
     | MunurÞgf ÁEftirUndanStakt     # (liðið er) níu stigum á eftir
+    | MunurÞgf YfirUndir Nl_þgf     # tveimur gráðum yfir meðallagi, þremur höggum undir pari
+    | MunurÞgf YfirUndirStakt       # (komst) tveimur mörkum yfir, (var) marki undir
+
+YfirUndir →
+    'yfir:fs'_þgf | 'undir:fs'_þgf
+
+YfirUndirStakt →
+    "yfir:ao" | "undir:ao"
+
+$score(-12) YfirUndirStakt
 
 ÁEftirUndan →
     "á:ao" 'eftir:fs'_þgf
@@ -7089,6 +7191,8 @@ AtvEftirNl →
     | "þar:ao" ÁðurEftir
     | "víða:ao" FsRuna # um land / í sveitum
     | "víðsvegar:ao" FsRuna # um landið
+    | 'víðs_vegar:ao' FsRuna
+    | 'vítt_og_breitt:ao' FsRuna
     | "hingað:ao" "til:ao" # Fyrirmæli þeirra hingað til hafa verið óskiljanleg
 
 OgAtvEftirNl →
@@ -7211,6 +7315,7 @@ EinnAl →
     | "sem:st" 'segja:so'_lhþt_sb_hk_nf_et  # sem sagt
     | "svo:ao" "sem:st"
     | "sem:st" "fyrst:ao"
+    | SemFyrr
     | 'vinsamlegur:lo'_esb_nf_et_hk     # (Þátttakendur eru) vinsamlegast (beðnir að fylla út eyðublað)
     | 'náðarsamlegur:lo'_esb_nf_et_hk   # (Þátttakendur eru) náðarsamlegast (beðnir að fylla út eyðublað)
     | "mest:ao" Allra     # (Ferðamönnum hefur fjölgað) mest allra
@@ -7324,6 +7429,14 @@ SögnAðRæða →
 # Þessu virðist þurfa að gefa mjög hátt skor svo það sigri stigagjöf
 # annarra mögulegra trjáa
 $score(+340) AlHvortSemUmErAðRæða
+
+# '(Íranir hafna því) sem fyrr', '(eftir) sem áður'
+SemFyrr →
+    "sem:st" "fyrr:ao" | "sem:st" "áður:ao" | "sem:st" "endranær:ao"
+
+# 'sem' er tenging ef setning fer á eftir: 'þar sem áður var (þyrlupallur)',
+# '(maðurinn) sem áður var nefndur'
+$score(-16) SemFyrr
 
 Atviksliður →
     Al OgAtviksliður*

@@ -236,6 +236,7 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     # "SögnErLoBotn": "NP-PRD",  # Show '(Hann er) góður / 18 ára' as a predicate argument
     "LoTengtSögn": "NP-PRD",
     "LoÞgfNh": "NP-PRD",  # '(Mér er) frjálst (að reykja utandyra)'
+    "LoÞgfNhAlgeng": "NP-PRD",  # '(Mér er) ómögulegt (að sjá það)'
     "Aldur": "NP-AGE",
     "TímaNafnliðurStærri": "NP",
     "TímaNafnliðurMinni": "NP",
@@ -324,6 +325,7 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     "Samtenging": "C",
     "Skýringartenging": "C",
     "Tíðartenging": "C",
+    "TíðartengingNúÞegar": "C",
     "Tilgangstenging": "C",
     "Viðurkenningartenging": "C",
     "Enda": "C",
