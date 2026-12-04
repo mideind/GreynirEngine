@@ -4634,10 +4634,22 @@ def test_fixed_phrases(r):
             "NP-SUBJ no_ft_nf_kk ao st ao PP P fs_þf /P NP no_et_þf_hk /NP /PP "
             "/NP-SUBJ",
         ),
-        # 'það sem eftir lifði' is a preposition, as 'það sem eftir er'
+        # 'það sem eftir lifði' with any noun phrase is an adverbial of
+        # time, not a relative clause or the object of the verb
         (
-            "Ísland hélt út það sem eftir lifði leiks.",
-            "PP P ao ao ao fs_ef /P NP no_et_ef_kk /NP /PP",
+            "Liðið hélt forystunni það sem eftir lifði leiks.",
+            "ADVP-TIMESTAMP-REL pfn_hk_nf_et st ao VP so_0_gm_et_p3 /VP "
+            "NP no_et_ef_kk /NP /ADVP-TIMESTAMP-REL",
+        ),
+        (
+            "Hann sat inni það sem eftir lifði dags.",
+            "ADVP-TIMESTAMP-REL pfn_hk_nf_et st ao VP so_0_gm_et_p3 /VP "
+            "no_kk_ef_et /ADVP-TIMESTAMP-REL",
+        ),
+        # 'það sem eftir var' is a preposition, as 'það sem eftir er'
+        (
+            "Hann spilar ekki það sem eftir var tímabils.",
+            "PP P ao ao ao fs_ef /P NP no_et_ef_hk /NP /PP",
         ),
         # A difference before 'yfir' and 'undir', as before 'á eftir'
         (

@@ -7795,7 +7795,15 @@ AfstæðurTími →
     # Það sem af var/væri kvöldi/ári/degi
     | 'það:pfn'_hk_nf_et "sem:st" 'af:fs'_þgf 'vera:so'_0_gm_et_p3 TímaNafnorð_þgf_et
     # Það sem eftir lifir dags/kvölds/nætur
-    | 'það:pfn'_hk_nf_et "sem:st" "eftir:ao" 'lifa:so'_0_gm_et_p3 TímaNafnorð_ef_et
+    | ÞaðSemEftirLifir TímaNafnorð_ef_et
+    # Það sem eftir lifði leiks/móts/fyrri hálfleiks/kjörtímabilsins
+    | ÞaðSemEftirLifir Nl_ef
+
+ÞaðSemEftirLifir →
+    'það:pfn'_hk_nf_et "sem:st" "eftir:ao" 'lifa:so'_0_gm_et_p3
+
+# Vegur á móti tilvísunarsetningu þar sem 'lifa' tekur eignarfallið með sér
+$score(+48) ÞaðSemEftirLifir
 
 ÁTímanum → 
     ÁFs_þgf RaðKlukkuTala_þgf_et_kk 'tími:kk'_þgf_et_gr  # Á sjötta tímanum

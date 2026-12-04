@@ -408,9 +408,13 @@ the repository; ask for the coverage study):
   "lítils bónda sonur" stays a possessor) and at the end of a list
   ("sjampó og þess háttar": OgÞessHáttar, which loses to the modifier
   when a noun follows); "af hálfu", "hinum megin" and the like, and
-  "það sem eftir lifir/lifði/var" as prepositions with the genitive
+  "það sem eftir var" as prepositions with the genitive
   (Prepositions.conf; "hinu megin" alone is a static adverb, "hvoru
-  megin" a question word); "sem fyrr", "sem áður" (SemFyrr, -16, as
+  megin" a question word); "það sem eftir lifði leiks" as an adverbial
+  of time with any noun phrase, not time nouns only (ÞaðSemEftirLifir,
+  +48 against the relative clause that "lifa" with a genitive makes of
+  it; "hélt út það sem eftir lifði leiks" still has it as the object);
+  "sem fyrr", "sem áður" (SemFyrr, -16, as
   "sem" is a conjunction when a clause follows: "þar sem áður var
   þyrlupallur"); "nú þegar" as a conjunction, but only before a clause
   that has its subject first (TíðartengingNúÞegar: in "Nú þegar hefur
@@ -435,7 +439,7 @@ the repository; ask for the coverage study):
   LoÞgfNhAlgeng); verbs that BÍN has and Verbs.conf did not (dekka,
   einkavæða, kortleggja, útvista, stórfjölga and others). The
   targeted samples (23 constructions, 1,355 sentences) went from 213
-  unparsed to 109. What this taught about the configuration:
+  unparsed to 107. What this taught about the configuration:
   - A verb that is not in Verbs.conf only matches terminals without
     arguments. There are 13 such tokens in the 5,000 sentences, so the
     verbs were added one by one and no fallback was made.
@@ -452,7 +456,8 @@ the repository; ask for the coverage study):
   - A static phrase is taken before the grammar sees the words, so it
     must be right wherever it occurs: "hinu megin" as an adverb cost
     "refsaði hinu megin" its reading until "refsa" got a frame without
-    an object.
+    an object, and "það sem eftir lifir" as a static preposition took
+    the words from the rule that the grammar has for them.
   - Giving an adjective the dative in AdjectivePredicates.conf opens
     `lo_..._sþgf` terminals for it everywhere ("um mögulega uppbyggingu"
     became an adjective with a dative argument): tried for the
