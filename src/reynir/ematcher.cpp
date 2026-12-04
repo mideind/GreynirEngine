@@ -188,11 +188,13 @@ BOOL Matcher::evalMatch(const TerminalSpec* pSpec, const BYTE* pTokenRec,
          case T_LEMMA:
             // Lemma literal: interned lemma identity, optional category,
             // then default matcher logic, then the middle voice exclusion
-            // for verb lemma literals (matcher_lemma_literal)
+            // for verb lemma literals and the exclusion of the definite
+            // article for literals with _ángr (matcher_lemma_literal)
             if (m.nLemmaId != 0 && m.nLemmaId == pSpec->nLitId
                && (pSpec->nCatId == 0 || m.nCatId == pSpec->nCatId)
                && defaultMatchMeaning(pSpec, m, mk)
-               && (!(pSpec->nKindFlags & TF_MM_EXCLUDE) || !(m.nFbits & mk.mm)))
+               && (!(pSpec->nKindFlags & TF_MM_EXCLUDE) || !(m.nFbits & mk.mm))
+               && (!(pSpec->nKindFlags & TF_NO_ARTICLE) || !(m.nFbits & mk.gr)))
                return true;
             break;
          case T_CAT_DEFAULT:

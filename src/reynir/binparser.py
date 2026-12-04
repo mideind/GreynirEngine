@@ -503,6 +503,9 @@ class WordMatchers:
         i.e. one that is enclosed in single quotes ('dæmi:hk'_nf_et)"""
         if not WordMatchers.matcher_default(token, terminal, m):
             return False
+        if terminal.is_no_article and "gr" in m.beyging:
+            # The terminal has the variant _ángr: no definite article
+            return False
         # Special case: We don't allow verb lemma literals to match
         # middle voice ('mm') meanings unless the _mm variant is explicitly specified.
         # This avoids the problem of lemma literals such as 'hafa:so'_et_p3
@@ -517,6 +520,8 @@ class WordMatchers:
     ) -> bool:
         """Check whether the meaning matches an uppercase lemma literal terminal,
         i.e. one that is enclosed in single quotes ('Vestur-Þýskaland:hk'_nf)"""
+        if terminal.is_no_article and "gr" in m.beyging:
+            return False
         return WordMatchers.matcher_default(token, terminal, m)
 
 
@@ -604,6 +609,11 @@ class BIN_Token(Token):
         # Synthetic variants that constrain matching to particular endings
         "x": None,  # lemma ending constraint
         "z": None,  # word form ending constraint
+        # A lemma literal that does not match a form with the definite
+        # article ('án greinis', as in the format of a NounPhrase,
+        # f"{np:ángr}"): 'stig:hk'_et_þgf_ángr matches 'stigi' but not
+        # 'stiginu'. Without it, and without 'gr', both match.
+        "ángr": None,
     }
 
     # Make a copy of VARIANT with the past tense (þt) added
@@ -648,8 +658,16 @@ class BIN_Token(Token):
     VBIT_WORD_ENDING = VBIT["z"]
     VBIT_ENDING = VBIT_LEMMA_ENDING | VBIT_WORD_ENDING
     VBIT_EXPL = VBIT["expl"]
+    VBIT_NO_ARTICLE = VBIT["ángr"]
     # Mask the following bits off a VBIT set to get an FBIT set
-    FBIT_MASK = VBIT_ABBREV | VBIT_SUBJ | VBIT_EXPL | VBIT_SCASES | VBIT_ENDING
+    FBIT_MASK = (
+        VBIT_ABBREV
+        | VBIT_SUBJ
+        | VBIT_EXPL
+        | VBIT_SCASES
+        | VBIT_ENDING
+        | VBIT_NO_ARTICLE
+    )
 
     CASES = ("nf", "þf", "þgf", "ef")
     CASES_SET = frozenset(CASES)
@@ -1354,14 +1372,30 @@ class BIN_Token(Token):
         """An amount token matches an amount terminal and a noun terminal"""
         _, iso, cases, genders = cast(AmountTuple, self.t2)
         if terminal.startswith("amount"):
-            if terminal.num_variants >= 1 and terminal.variant(0).upper() != iso:
-                # An ISO currency code is specified and it does not match the token
-                return False
-            if terminal.num_variants >= 2:
-                # A case is specified as well
-                if not cases or terminal.variant(1) not in cases:
-                    # The case is not present in the token
+            # The variants of an amount terminal are an ISO currency code
+            # ('amount_isk'), a case and/or a gender ('amount_þf_kvk'),
+            # in any order. An amount without a case or a gender
+            # ('15 kr.', '$15') matches any case and gender, unless
+            # a currency code is given as well ('amount_isk_þf')
+            has_iso = False
+            for i in range(terminal.num_variants):
+                v = terminal.variant(i)
+                if v in BIN_Token.CASES:
+                    if cases is None:
+                        if has_iso:
+                            return False
+                    elif v not in cases:
+                        # The case is not present in the token
+                        return False
+                elif v in BIN_Token.GENDERS:
+                    if genders is not None and v not in genders:
+                        return False
+                elif v.upper() != iso:
+                    # An ISO currency code is specified and
+                    # it does not match the token
                     return False
+                else:
+                    has_iso = True
             # The token matches
             return True
         if not terminal.startswith("no"):
@@ -1389,8 +1423,18 @@ class BIN_Token(Token):
         return True
 
     def matches_PERCENT(self, terminal: "BIN_Terminal") -> bool:
-        """A percent token matches a number (töl) or noun terminal"""
-        if terminal.startswith("töl") or terminal.startswith("prósenta"):
+        """A percent token matches a number (töl), percent or noun terminal"""
+        if terminal.startswith("töl"):
+            return True
+        if terminal.startswith("prósenta"):
+            # A percent terminal may have a case ('prósenta_þgf'), which is
+            # then that of the token ('30 prósentum'), if it has any
+            # ('30%' does not)
+            _, cases, _ = cast(NumberTuple, self.t2)
+            if cases:
+                for c in BIN_Token.CASES:
+                    if terminal.has_variant(c) and c not in cases:
+                        return False
             return True
         # Matches number and noun terminals only
         if not terminal.startswith("no"):
@@ -1855,6 +1899,12 @@ class VariantHandler:
         return (self._vbits & BIN_Token.VBIT_MM) != 0
 
     @property
+    def is_no_article(self) -> bool:
+        """True if the terminal has the variant _ángr, i.e. does not
+        match a form with the definite article"""
+        return (self._vbits & BIN_Token.VBIT_NO_ARTICLE) != 0
+
+    @property
     def is_gm(self) -> bool:
         return (self._vbits & BIN_Token.VBIT_GM) != 0
 
@@ -1900,6 +1950,10 @@ class BIN_Terminal(VariantHandler, Terminal):
 
     def __init__(self, name: str) -> None:
         super().__init__(name)
+        if self.is_no_article:
+            raise GrammarError(
+                "The variant 'ángr' is only allowed on lemma literal terminals"
+            )
         # This type of terminal always requires full matching
         # as appropriate for each token kind
         self.shortcut_match: Optional[Callable[[str], Optional[bool]]] = None
@@ -2367,7 +2421,9 @@ def simplify_terminal(terminal: str, cat: Optional[str] = None) -> str:
         first = cat
     if first in BIN_Token.GENDERS_SET:
         first = "no_" + first
-    return first + rest
+    # The variant _ángr constrains the match of a lemma literal;
+    # it is not a property of the word, so it does not go in the tree
+    return first + rest.replace("_ángr", "")
 
 
 # Missing variants for personal pronouns
@@ -2642,6 +2698,7 @@ _TF_NEEDS_CAT = 0x1000
 _TF_SCASE = 0x2000
 _TF_NEEDS_FLAG = 0x4000
 _TF_IS_FLAG = 0x8000
+_TF_NO_ARTICLE = 0x10000
 
 # Verb terminal flags (in the nExtra field of the spec of a T_CAT_SO terminal)
 _SF_NONE = 0x01  # The terminal has the variant 'none' (so_subj_..._none)
@@ -2859,6 +2916,10 @@ def _make_terminal_spec(
                     # matcher_lemma_literal(): verb lemma literals don't
                     # match middle voice meanings unless _mm is specified
                     flags |= _TF_MM_EXCLUDE
+                if t.is_no_article:
+                    # A literal with _ángr doesn't match a form with
+                    # the definite article
+                    flags |= _TF_NO_ARTICLE
         if (
             t._match_cat is not None
             and t._match_cat != "punctuation"

@@ -208,6 +208,7 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     "SpurnarNafnliður": "NP",
     "EfLiður": "NP-POSS",
     "EfLiðurForskeyti": "NP-POSS",
+    "EfLiðurMagn": "NP-POSS",
     "OkkarFramhald": "NP-POSS",
     "Allra": "NP-POSS",
     # "LoEftirNlMeðÞgf": "NP-DAT",

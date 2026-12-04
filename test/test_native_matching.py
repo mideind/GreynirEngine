@@ -101,6 +101,10 @@ SENTENCES = [
     "Hvenær kemur þú og hverjir verða með þér í ferðinni?",
     # Roman ordinal, year range
     "Elísabet II. Bretadrottning ríkti frá 1952 til 2022.",
+    # Units of measure with and without the definite article, for the
+    # lemma literals that exclude it ('stig:hk'_et_þgf_ángr)
+    "Liðið er stigi á undan og tveimur sætum ofar, þremur leikjum á eftir.",
+    "Hann lauk leiknum og leikjunum, fagnaði markinu og náði stiginu og sætunum.",
 ]
 
 # Token kinds that the corpus above must produce, so that native
@@ -485,6 +489,34 @@ def test_all_terminals_against_python():
         assert count["verb_true"] > 1000
     finally:
         fp.cleanup()
+
+
+@thread_unsafe
+def test_literal_without_article():
+    """A lemma literal with the variant _ángr does not match a form
+    with the definite article, natively or in Python; the variant is
+    not a part of the terminal name in the tree"""
+    from reynir.binparser import BIN_LiteralTerminal, BIN_Terminal, simplify_terminal
+    from reynir.grammar import GrammarError
+
+    name = "'stig:hk'_et_þgf_ángr"
+    assert BIN_LiteralTerminal(name).is_no_article
+    assert not BIN_LiteralTerminal("'stig:hk'_et_þgf").is_no_article
+    assert simplify_terminal(name) == "no_hk_et_þgf"
+    # Only lemma literals have the variant
+    with pytest.raises(GrammarError):
+        BIN_Terminal("no_et_þgf_hk_ángr")
+    for mode in ("native", "python"):
+        with _matching_mode(mode) as g:
+            # The unit without the article is a difference...
+            s = g.parse_single("Liðið er stigi á undan Val.")
+            assert s and s.tree
+            assert "PP no_hk_et_þgf ao P fs_þgf /P NP " in s.tree.flat, mode
+            # ...and with it, the object of the verb
+            s = g.parse_single("Hann náði stiginu á undan Val.")
+            assert s and s.tree
+            assert "NP-OBJ no_et_þgf_hk " in s.tree.flat, mode
+            assert "PP no_hk_et_þgf" not in s.tree.flat, mode
 
 
 def test_verb_terminals_with_random_forms():
