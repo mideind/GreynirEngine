@@ -7191,9 +7191,16 @@ AtvEftirNl →
     | "þar:ao" ÁðurEftir
     | "víða:ao" FsRuna # um land / í sveitum
     | "víðsvegar:ao" FsRuna # um landið
-    | 'víðs_vegar:ao' FsRuna
-    | 'vítt_og_breitt:ao' FsRuna
+    | VíðsVegar FsRuna
     | "hingað:ao" "til:ao" # Fyrirmæli þeirra hingað til hafa verið óskiljanleg
+
+# '(fólk) víðs vegar (um landið)', '(dómarar) vítt og breitt (um Bandaríkin)'
+VíðsVegar →
+    'víðs_vegar:ao' | 'vítt_og_breitt:ao'
+
+# Oftast eiga þessi atviksorð við setninguna alla: '(átök eiga sér stað)
+# víðs vegar um heiminn'
+$score(-8) VíðsVegar
 
 OgAtvEftirNl →
     OgEða AtvEftirNl

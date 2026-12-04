@@ -420,7 +420,9 @@ the repository; ask for the coverage study):
   which took "að stórum hluta verksins" apart); "eitthvað slíkt",
   "öðru slíku" (SlíkurForskeyti); "flestir hverjir", "flestir
   litblindir" (MargirLo), "hver og einn hópur", "flestöll þeirra";
-  "alls óvíst"; "fólk víðs vegar um landið"; a difference before
+  "alls óvíst"; "fólk víðs vegar um landið" (VíðsVegar, -8, as the
+  adverb mostly belongs to the clause: "eiga sér stað víðs vegar um
+  heiminn"); a difference before
   "yfir"/"undir" ("tveimur mörkum yfir", "þremur höggum undir pari":
   in FsÁEftirUndan). Verbs: "heyra" with an accusative and an
   infinitive (those verbs are a closed list of lemma literals, in three
@@ -466,9 +468,7 @@ the repository; ask for the coverage study):
   slasaður": as a modifier it made predicates of subjects like
   "eitthvað gruggugt"); "norðan hvassviðri"; "eiga ekki annars kost";
   "sem minnst um" with a stranded preposition; "sögðu óþarfi að fara";
-  "ýmislegt þess háttar" after its noun; "víðs vegar um Líbanon" after
-  a long noun phrase with phrases of its own, where the adverb now
-  hangs on the nearest noun.
+  "ýmislegt þess háttar" after its noun.
 - *Sentences that parse wrongly*: against the hand-corrected gold
   standard of GreynirCorpus (4,500 development trees; keep the 500 test
   trees for final figures), labelled bracket F1 is 0.75 and 73% of the
