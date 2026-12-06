@@ -46,8 +46,10 @@ jobs:
         with:
           python-version: '3.11'
 
+      # pipx is pinned too: with 1.19.3, 'pipx run' fails on the Linux
+      # runners ("Cannot write the shared pip path")
       - name: Install cibuildwheel
-        run: python -m pip install --upgrade pipx
+        run: python -m pip install pipx==1.19.2
 
       # cibuildwheel is pinned, so that releases only change toolchain when
       # we choose to. 4.3 builds cp315t, and builds PyPy 3.11 as PyPy 8.0
