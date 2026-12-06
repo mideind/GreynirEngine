@@ -7193,6 +7193,19 @@ AtvEftirNl →
     | "víðsvegar:ao" FsRuna # um landið
     | VíðsVegar FsRuna
     | "hingað:ao" "til:ao" # Fyrirmæli þeirra hingað til hafa verið óskiljanleg
+    | MeginAtv              # (húsin) hinum megin, (vegskálarnir) beggja megin
+
+# Orðasambönd með 'megin' sem eru líka forsetningar með eignarfalli
+# ('hinum megin götunnar') og passa því ekki við eo
+MeginAtv →
+    'hinum_megin:ao' | 'hinu_megin:ao' | 'báðum_megin:ao' | 'báðu_megin:ao'
+    | 'beggja_megin:ao' | 'öðrum_megin:ao' | 'öðru_megin:ao' | 'sömu_megin:ao'
+    | 'þessu_megin:ao' | 'þeim_megin:ao' | 'réttum_megin:ao' | 'réttu_megin:ao'
+    | 'röngum_megin:ao' | 'röngu_megin:ao' | 'hægra_megin:ao' | 'vinstra_megin:ao'
+    | 'sitt_hvorum_megin:ao' | 'sitt_hvoru_megin:ao'
+
+# Oftast á atviksorðið við setninguna alla: '(þeir sáu húsin) hinum megin'
+$score(-8) MeginAtv
 
 # '(fólk) víðs vegar (um landið)', '(dómarar) vítt og breitt (um Bandaríkin)'
 VíðsVegar →

@@ -4579,6 +4579,25 @@ def test_fixed_phrases(r):
             "Ég veit hvoru megin ég ætla að sitja.",
             "CP-QUE-OBJ ADVP ao ao /ADVP IP NP-SUBJ pfn_et_nf /NP-SUBJ",
         ),
+        # After a noun and before its verb, where an adverb that is also
+        # a preposition cannot otherwise stand
+        (
+            "Húsin hinum megin eru gömul.",
+            "NP-SUBJ no_ft_nf_hk ao ao /NP-SUBJ VP VP-AUX so_ft_p3 /VP-AUX",
+        ),
+        (
+            "Vegskálar beggja megin eru alls 342 m.",
+            "NP-SUBJ no_ft_nf_kk ao ao /NP-SUBJ VP VP so_1_nf_ft_p3 /VP",
+        ),
+        (
+            "Húsin beggja megin götunnar eru gömul.",
+            "NP-SUBJ no_ft_nf_hk PP P ao fs_ef /P NP no_et_ef_kvk /NP /PP /NP-SUBJ",
+        ),
+        # The adverb belongs to the clause where it can
+        (
+            "Þeir sáu húsin hinum megin.",
+            "NP-OBJ no_ft_þf_hk /NP-OBJ ADVP ao ao /ADVP",
+        ),
         # 'sem fyrr', 'sem áður' as adverbials; 'sem' is still a
         # relative pronoun where a clause follows
         (
