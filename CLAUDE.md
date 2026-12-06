@@ -283,12 +283,12 @@ The public API is defined by the exports in `src/reynir/__init__.py`.
 - The `old/` and `build/` directories contain legacy/build artifacts — do not
   edit code there.
 
-## Backlog (post-4.2.0 candidates)
+## Backlog (post-4.3.0 candidates)
 
 Potential next steps from the 2026 grammar-coverage study (see release
 notes for 3.9.0), from the 3.10.0 work, from the performance work of
 4.0.0, from the free-threading work of 4.1.0 and from the work on
-parse quality of 4.2.0 and after; none started.
+parse quality of 4.2.0 and 4.3.0; none started.
 
 **Measured priorities (November 2026).** Two measurements, both to be
 repeated before and after a change (the data and scripts are outside
@@ -297,7 +297,13 @@ the repository; ask for the coverage study):
 - *Sentences that do not parse*: 404 of a fixed sample of 5,000 news
   sentences of 2026 (8.1%) with 4.1.0, 346 (6.9%) with 4.2.0, 326
   (6.5%) since the work on dates, numbers and measures and 303 (6.1%)
-  since that on fixed phrases and verb frames (both December 2026).
+  since that on fixed phrases and verb frames (both December 2026;
+  4.3.0). These figures are with BinPackage 2.1.0 (islenska-data
+  5.0.0), which `uv.lock` had until 4.3.0. With BinPackage 2.2.0
+  (islenska-data 5.0.1) they are 348 for 4.2.0 and 303 for 4.3.0: 32
+  trees of the sample change, nearly all for names that BÍN has gained,
+  and two sentences stopped parsing, which both parse again (see
+  *Names*).
   Of the 404, 232 are gaps in the grammar or the
   vocabulary, each diagnosed with a minimal failing sentence and a
   minimal parsing one. By size: names (43, of which 26 parse since the
@@ -332,7 +338,29 @@ the repository; ask for the coverage study):
   sendi": the dative of Carl), where letting any person name match a
   caseless `sérnafn` is known to bring wrong parses (see
   `matches_PERSON()`); a single word in the static phrases that BÍN has
-  as a person name ("í Indíana" stays the woman's name);
+  as a person name ("í Indíana" stays the woman's name); a word that
+  BÍN has gained as a gender-neutral first name (islenska-data 5.0.1:
+  "Vestur", "Lauf", "Regn"), which the tokenizer makes a person token
+  of in the middle of a sentence, so that its other readings are lost.
+  A word form in the `[ambiguous_names]` section of `config/Names.conf`
+  keeps all its meanings there, as any ambiguous word does at the start
+  of a sentence, and is not a person when it stands alone ("og Vestri
+  spilar í Lengjudeildinni": the football club, where the dative of
+  "Vestur" was the only reading; "Ég gaf Vestri bókina" still has the
+  name, as a neuter noun). Only "Vestri" is there. Person names have
+  all three genders in the grammar (`Mannsnafn/fall/kyn`): BÍN has 14
+  first names in the neuter, all but "Regn" since islenska-data 5.0.1,
+  and "Hún talaði við Regn" did not parse. A neuter first name joins
+  with a patronym of either gender, which gives the full name its
+  gender ("Regn Jónsdóttir" is feminine; `_compatible()` in
+  `bintokenizer.py`). A family name on its own, which BÍN has in the
+  neuter, matches the masculine and feminine terminals only, as before
+  (`matcher_person()`). A sample of 203 news sentences with such a name
+  in the middle went from 119 unparsed to 32. Left: in news text these
+  names are mostly companies and the like, which are then persons
+  ("Lauf Cycles", "fataappið Regn") and stand uninflected where the
+  name has an ending ("hjá Lauf", "sögu Lauf Cycles": BÍN has "Laufi",
+  "Laufs");
   a name that is also a word at the very start of a sentence and not in
   the list ("El Azizi lék"); a name
   directly before a noun, which is read as its prefix also where it is

@@ -77,7 +77,13 @@ from tokenizer.definitions import (
 )
 from tokenizer.abbrev import Abbreviations
 
-from .settings import StaticPhrases, AmbigPhrases, DisallowedNames, NamePreferences
+from .settings import (
+    StaticPhrases,
+    AmbigPhrases,
+    AmbiguousNames,
+    DisallowedNames,
+    NamePreferences,
+)
 from .bindb import GreynirBin
 
 
@@ -648,8 +654,13 @@ def annotate(
             # Look up word in BÍN database
             # If word is found in PREFER_LOWERCASE we skip searching uppercase meanings
             # (if auto_uppercase is True)
+            # A word form in AmbiguousNames is looked up as at the start of
+            # a sentence, to obtain its meanings in lower case as well
+            # ('Vestri': the dative of the name 'Vestur', and 'vestri')
             w, m = db.lookup_g(
-                w, at_sentence_start, auto_uppercase and w not in PREFER_LOWERCASE
+                w,
+                at_sentence_start or w in AmbiguousNames.SET,
+                auto_uppercase and w not in PREFER_LOWERCASE,
             )
             if not m:
                 # No meaning found in BÍN
@@ -1267,8 +1278,15 @@ def _compatible(pn: PersonNameTuple, npn: PersonNameTuple) -> bool:
     """Return True if the next PersonNameTuple (npn) is compatible
     with the one we have (pn)"""
     # The neutral gender (hk) is used for family names and is
-    # compatible with both masculine and feminine given names
-    if npn.gender and npn.gender != "hk" and (npn.gender != pn.gender):
+    # compatible with both masculine and feminine given names.
+    # A gender-neutral given name ('Regn', 'Stirni') is likewise
+    # compatible with names and patronyms of either gender.
+    if (
+        npn.gender
+        and npn.gender != "hk"
+        and pn.gender != "hk"
+        and (npn.gender != pn.gender)
+    ):
         return False
     if npn.case and npn.case != "-" and (npn.case != pn.case):
         return False
@@ -1620,12 +1638,13 @@ def parse_phrases_2(
                                 found_name = True
                                 break
                 # If this is not a "strong" name, backtrack from recognizing it.
-                # A "weak" name is (1) at the start of a sentence; (2) only one
+                # A "weak" name is (1) at the start of a sentence, or a word
+                # form listed as ambiguous wherever it stands; (2) only one
                 # word; (3) that word has a meaning that is not a name;
                 # (4) the name has not been seen in a full form before;
                 # (5) not on a 'well known name' list.
                 weak = (
-                    at_sentence_start
+                    (at_sentence_start or w in AmbiguousNames.SET)
                     and (" " not in w)
                     and not patronym
                     and not found_name

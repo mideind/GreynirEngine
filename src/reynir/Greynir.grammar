@@ -5408,11 +5408,12 @@ $score(+8) FyrirbæriMeðGreini_ft/fall/kyn
 # [hún] Kristín (okkar)
 # [hán] Alda Villiljós [er sannfært um að málstaðurinn sé góður]
 
-# Hrein mannanöfn eru látin halda málfræðilegu kyni sínu,
-# þ.e. karl- eða kvenkyni
-Mannsnafn/fall/nkyn → person/fall/nkyn
+# Hrein mannanöfn eru látin halda málfræðilegu kyni sínu. Það er
+# oftast karl- eða kvenkyn, en kynhlutlaus eiginnöfn eru í hvorugkyni
+# í BÍN ('Regn', 'Lauf', 'Stirni')
+Mannsnafn/fall/kyn → person/fall/kyn
 
-Manneskja/fall/nkyn → Ávarp/nkyn/fall? Mannsnafn/fall/nkyn Titill/fall?
+Manneskja/fall/kyn → Ávarp/kyn/fall? Mannsnafn/fall/kyn Titill/fall?
 
 # Ef notað er ávarp ('hán') leyfa reglurnar nöfn í hvort sem er
 # [málfræðilegu] karl- eða kvenkyni, en hnúturinn 'Manneskja' fær
@@ -5427,7 +5428,7 @@ Manneskja/fall → Manneskja/fall/kyn
 Ávarp/kyn/fall →
     ÞekktÁvarp/kyn/fall
 
-Ávarp/nkyn/fall →
+Ávarp/kyn/fall →
     no_et/fall
 
 $score(-6) Ávarp/kyn/fall
@@ -7193,6 +7194,19 @@ AtvEftirNl →
     | "víðsvegar:ao" FsRuna # um landið
     | VíðsVegar FsRuna
     | "hingað:ao" "til:ao" # Fyrirmæli þeirra hingað til hafa verið óskiljanleg
+    | MeginAtv              # (húsin) hinum megin, (vegskálarnir) beggja megin
+
+# Orðasambönd með 'megin' sem eru líka forsetningar með eignarfalli
+# ('hinum megin götunnar') og passa því ekki við eo
+MeginAtv →
+    'hinum_megin:ao' | 'hinu_megin:ao' | 'báðum_megin:ao' | 'báðu_megin:ao'
+    | 'beggja_megin:ao' | 'öðrum_megin:ao' | 'öðru_megin:ao' | 'sömu_megin:ao'
+    | 'þessu_megin:ao' | 'þeim_megin:ao' | 'réttum_megin:ao' | 'réttu_megin:ao'
+    | 'röngum_megin:ao' | 'röngu_megin:ao' | 'hægra_megin:ao' | 'vinstra_megin:ao'
+    | 'sitt_hvorum_megin:ao' | 'sitt_hvoru_megin:ao'
+
+# Oftast á atviksorðið við setninguna alla: '(þeir sáu húsin) hinum megin'
+$score(-8) MeginAtv
 
 # '(fólk) víðs vegar (um landið)', '(dómarar) vítt og breitt (um Bandaríkin)'
 VíðsVegar →

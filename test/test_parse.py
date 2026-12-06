@@ -4579,6 +4579,25 @@ def test_fixed_phrases(r):
             "Ég veit hvoru megin ég ætla að sitja.",
             "CP-QUE-OBJ ADVP ao ao /ADVP IP NP-SUBJ pfn_et_nf /NP-SUBJ",
         ),
+        # After a noun and before its verb, where an adverb that is also
+        # a preposition cannot otherwise stand
+        (
+            "Húsin hinum megin eru gömul.",
+            "NP-SUBJ no_ft_nf_hk ao ao /NP-SUBJ VP VP-AUX so_ft_p3 /VP-AUX",
+        ),
+        (
+            "Vegskálar beggja megin eru alls 342 m.",
+            "NP-SUBJ no_ft_nf_kk ao ao /NP-SUBJ VP VP so_1_nf_ft_p3 /VP",
+        ),
+        (
+            "Húsin beggja megin götunnar eru gömul.",
+            "NP-SUBJ no_ft_nf_hk PP P ao fs_ef /P NP no_et_ef_kvk /NP /PP /NP-SUBJ",
+        ),
+        # The adverb belongs to the clause where it can
+        (
+            "Þeir sáu húsin hinum megin.",
+            "NP-OBJ no_ft_þf_hk /NP-OBJ ADVP ao ao /ADVP",
+        ),
         # 'sem fyrr', 'sem áður' as adverbials; 'sem' is still a
         # relative pronoun where a clause follows
         (
@@ -4740,6 +4759,70 @@ def test_verb_and_adjective_frames(r):
         s = r.parse_single(sent)
         assert s is not None and s.tree is not None, sent
         assert phrase in s.tree.flat, (sent, s.tree.flat)
+
+
+def test_ambiguous_names(r: Greynir) -> None:
+    """A word form in [ambiguous_names] keeps all its meanings in the
+    middle of a sentence, where a capitalized word is otherwise a person
+    if BÍN has it as a first name"""
+    # 'Vestri' is the dative of the first name 'Vestur' (islenska-data
+    # 5.0.1), and a football club
+    s = r.parse_single("Qarabag komst áfram og Vestri spilar í Lengjudeildinni.")
+    assert s is not None and s.tree is not None
+    assert (
+        "IP NP-SUBJ no_et_nf_kk /NP-SUBJ VP VP so_0_et_p3 /VP PP P fs_þgf /P"
+        in s.tree.flat
+    )
+    s = r.parse_single("Ég gaf Vestri bókina.")
+    assert s is not None and s.tree is not None
+    assert "NP-IOBJ no_et_þgf_hk /NP-IOBJ NP-OBJ no_et_þf_kvk /NP-OBJ" in s.tree.flat
+    # Another name is still a person in the same place
+    s = r.parse_single("Qarabag komst áfram og Valur spilar í Lengjudeildinni.")
+    assert s is not None and s.tree is not None
+    assert "NP-SUBJ person_nf_kk /NP-SUBJ" in s.tree.flat
+
+
+def test_neuter_person_names(r: Greynir) -> None:
+    """BÍN has gender-neutral first names, in the neuter ('Regn',
+    'Logn', 'Lauf'): they are person names as others are"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None, text
+        return s.tree.flat
+
+    assert "PP P fs_þf /P NP person_þf_hk /NP /PP" in flat("Hún talaði við Regn.")
+    assert "NP-SUBJ person_nf_hk /NP-SUBJ" in flat("Í gær kom Regn heim.")
+    assert "no_et_nf_kvk NP-POSS person_ef_hk /NP-POSS" in flat("Bók Regns er góð.")
+    # The predicate agrees with the name
+    assert (
+        "IP NP-SUBJ person_nf_hk /NP-SUBJ VP VP-AUX so_et_p3 /VP-AUX "
+        "NP-PRD lo_sb_nf_et_hk /NP-PRD"
+    ) in flat("Hún sagði að Regn væri ánægt.")
+    assert "NP-SUBJ pfn_hk_et_nf person_nf_hk /NP-SUBJ" in flat("Hán Regn er ánægt.")
+    # As before, 'hán' can stand with a name of another gender
+    assert "NP-SUBJ pfn_hk_et_nf person_nf_kvk /NP-SUBJ" in flat("Hán Alda er ánægt.")
+    # A title after the name
+    assert "NP-OBJ person_þf_hk p no_et_þf_kk" in flat(
+        "Hún hitti Regn, formann félagsins."
+    )
+    # A patronym of either gender joins a gender-neutral first name,
+    # and gives the full name its gender; an unknown surname does not
+    s = r.parse_single("Í gær kom Regn Jónsdóttir heim.")
+    assert s is not None and s.tree is not None
+    assert "NP-SUBJ person_nf_kvk person_nf_kvk /NP-SUBJ" in s.tree.flat
+    assert s.tree.persons == ["Regn Jónsdóttir"]
+    assert "NP-SUBJ person_nf_kk person_nf_kk /NP-SUBJ" in flat(
+        "Í gær kom Regn Jónsson heim."
+    )
+    assert "NP-SUBJ person_nf_hk person_nf_hk /NP-SUBJ" in flat(
+        "Í gær kom Regn Jónsbur heim."
+    )
+    # At the start of a sentence, where a single ambiguous name is a word
+    assert "NP-SUBJ person_nf_kvk person_nf_kvk /NP-SUBJ" in flat(
+        "Regn Jónsdóttir kom í gær."
+    )
+    assert "NP-SUBJ no_et_nf_hk /NP-SUBJ" in flat("Regn féll í gær.")
 
 
 def test_lookup_cache(r: Greynir, monkeypatch) -> None:
