@@ -4761,6 +4761,27 @@ def test_verb_and_adjective_frames(r):
         assert phrase in s.tree.flat, (sent, s.tree.flat)
 
 
+def test_ambiguous_names(r: Greynir) -> None:
+    """A word form in [ambiguous_names] keeps all its meanings in the
+    middle of a sentence, where a capitalized word is otherwise a person
+    if BÍN has it as a first name"""
+    # 'Vestri' is the dative of the first name 'Vestur' (islenska-data
+    # 5.0.1), and a football club
+    s = r.parse_single("Qarabag komst áfram og Vestri spilar í Lengjudeildinni.")
+    assert s is not None and s.tree is not None
+    assert (
+        "IP NP-SUBJ no_et_nf_kk /NP-SUBJ VP VP so_0_et_p3 /VP PP P fs_þgf /P"
+        in s.tree.flat
+    )
+    s = r.parse_single("Ég gaf Vestri bókina.")
+    assert s is not None and s.tree is not None
+    assert "NP-IOBJ no_et_þgf_hk /NP-IOBJ NP-OBJ no_et_þf_kvk /NP-OBJ" in s.tree.flat
+    # Another name is still a person in the same place
+    s = r.parse_single("Qarabag komst áfram og Valur spilar í Lengjudeildinni.")
+    assert s is not None and s.tree is not None
+    assert "NP-SUBJ person_nf_kk /NP-SUBJ" in s.tree.flat
+
+
 def test_lookup_cache(r: Greynir, monkeypatch) -> None:
     """GreynirBin.lookup_g() caches its results; callers get lists of
     their own, and the cache is emptied when it is full"""

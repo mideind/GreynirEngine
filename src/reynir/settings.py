@@ -568,6 +568,18 @@ class NamePreferences:
         NamePreferences.SET.add(name)
 
 
+class AmbiguousNames:
+    """Wrapper around word forms that are both first names and other
+    words, also in the middle of a sentence, from the config file"""
+
+    SET: Set[str] = set()
+
+    @staticmethod
+    def add(name: str) -> None:
+        """Add a word form. Called from the config file handler."""
+        AmbiguousNames.SET.add(name)
+
+
 class Settings:
     """Global settings"""
 
@@ -803,6 +815,16 @@ class Settings:
         NamePreferences.add(s)
 
     @staticmethod
+    def _handle_ambiguous_names(s: str) -> None:
+        """Handle word forms that are both first names and other words"""
+        a = s.split()
+        if len(a) != 1 or not a[0][0].isupper():
+            raise ConfigError(
+                "Expected one capitalized word form in ambiguous_names, got '{0}'".format(s)
+            )
+        AmbiguousNames.add(a[0])
+
+    @staticmethod
     def _handle_ambiguous_phrases(s: str) -> None:
         """Handle ambiguous phrase guidance in the settings section"""
         # Format: "word1 word2..." cat1 cat2...
@@ -941,6 +963,7 @@ class Settings:
                 "ambiguous_phrases": Settings._handle_ambiguous_phrases,
                 "undeclinable_adjectives": Settings._handle_undeclinable_adjectives,
                 "disallowed_names": Settings._handle_disallowed_names,
+                "ambiguous_names": Settings._handle_ambiguous_names,
                 "noindex_words": Settings._handle_noindex_words,
                 "topics": Settings._handle_topics,
                 "adjective_predicates": Settings._handle_adjective_predicates,

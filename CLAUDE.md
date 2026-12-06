@@ -300,9 +300,10 @@ the repository; ask for the coverage study):
   since that on fixed phrases and verb frames (both December 2026;
   4.3.0). These figures are with BinPackage 2.1.0 (islenska-data
   5.0.0), which `uv.lock` had until 4.3.0. With BinPackage 2.2.0
-  (islenska-data 5.0.1) they are 348 for 4.2.0 and 305 for 4.3.0: 32
+  (islenska-data 5.0.1) they are 348 for 4.2.0 and 304 for 4.3.0: 32
   trees of the sample change, nearly all for names that BÍN has gained,
-  and two sentences no longer parse (see *Names*).
+  and two sentences stopped parsing, of which one parses again (see
+  *Names*).
   Of the 404, 232 are gaps in the grammar or the
   vocabulary, each diagnosed with a minimal failing sentence and a
   minimal parsing one. By size: names (43, of which 26 parse since the
@@ -339,11 +340,18 @@ the repository; ask for the coverage study):
   `matches_PERSON()`); a single word in the static phrases that BÍN has
   as a person name ("í Indíana" stays the woman's name); a word that
   BÍN has gained as a gender-neutral first name (islenska-data 5.0.1:
-  "Vestur", "Lauf"), which the tokenizer makes a person token of in the
-  middle of a sentence, so that its other readings are lost ("og Vestri
-  spilar í Lengjudeildinni" has the dative of the name and not the
-  football club; "Lauf Cycles"), and the grammar has person terminals
-  for two genders only (`person/fall/nkyn`);
+  "Vestur", "Lauf", "Regn"), which the tokenizer makes a person token
+  of in the middle of a sentence, so that its other readings are lost.
+  A word form in the `[ambiguous_names]` section of `config/Names.conf`
+  keeps all its meanings there, as any ambiguous word does at the start
+  of a sentence, and is not a person when it stands alone ("og Vestri
+  spilar í Lengjudeildinni": the football club, where the dative of
+  "Vestur" was the only reading; "Ég gaf Vestri bókina" still has the
+  name, as a neuter noun). Only "Vestri" is there. Not done: a name of
+  more than one word ("Lauf Cycles" is a person), and person tokens
+  with a neuter name, for which the grammar has no terminals
+  (`person/fall/nkyn` has two genders: "Hún talaði við Vestur" does not
+  parse);
   a name that is also a word at the very start of a sentence and not in
   the list ("El Azizi lék"); a name
   directly before a noun, which is read as its prefix also where it is
