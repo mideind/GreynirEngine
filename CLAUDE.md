@@ -283,12 +283,12 @@ The public API is defined by the exports in `src/reynir/__init__.py`.
 - The `old/` and `build/` directories contain legacy/build artifacts — do not
   edit code there.
 
-## Backlog (post-4.2.0 candidates)
+## Backlog (post-4.3.0 candidates)
 
 Potential next steps from the 2026 grammar-coverage study (see release
 notes for 3.9.0), from the 3.10.0 work, from the performance work of
 4.0.0, from the free-threading work of 4.1.0 and from the work on
-parse quality of 4.2.0 and after; none started.
+parse quality of 4.2.0 and 4.3.0; none started.
 
 **Measured priorities (November 2026).** Two measurements, both to be
 repeated before and after a change (the data and scripts are outside
@@ -297,7 +297,12 @@ the repository; ask for the coverage study):
 - *Sentences that do not parse*: 404 of a fixed sample of 5,000 news
   sentences of 2026 (8.1%) with 4.1.0, 346 (6.9%) with 4.2.0, 326
   (6.5%) since the work on dates, numbers and measures and 303 (6.1%)
-  since that on fixed phrases and verb frames (both December 2026).
+  since that on fixed phrases and verb frames (both December 2026;
+  4.3.0). These figures are with BinPackage 2.1.0 (islenska-data
+  5.0.0), which `uv.lock` had until 4.3.0. With BinPackage 2.2.0
+  (islenska-data 5.0.1) they are 348 for 4.2.0 and 305 for 4.3.0: 32
+  trees of the sample change, nearly all for names that BÍN has gained,
+  and two sentences no longer parse (see *Names*).
   Of the 404, 232 are gaps in the grammar or the
   vocabulary, each diagnosed with a minimal failing sentence and a
   minimal parsing one. By size: names (43, of which 26 parse since the
@@ -332,7 +337,13 @@ the repository; ask for the coverage study):
   sendi": the dative of Carl), where letting any person name match a
   caseless `sérnafn` is known to bring wrong parses (see
   `matches_PERSON()`); a single word in the static phrases that BÍN has
-  as a person name ("í Indíana" stays the woman's name);
+  as a person name ("í Indíana" stays the woman's name); a word that
+  BÍN has gained as a gender-neutral first name (islenska-data 5.0.1:
+  "Vestur", "Lauf"), which the tokenizer makes a person token of in the
+  middle of a sentence, so that its other readings are lost ("og Vestri
+  spilar í Lengjudeildinni" has the dative of the name and not the
+  football club; "Lauf Cycles"), and the grammar has person terminals
+  for two genders only (`person/fall/nkyn`);
   a name that is also a word at the very start of a sentence and not in
   the list ("El Azizi lék"); a name
   directly before a noun, which is read as its prefix also where it is
