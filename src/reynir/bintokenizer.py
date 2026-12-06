@@ -1278,8 +1278,15 @@ def _compatible(pn: PersonNameTuple, npn: PersonNameTuple) -> bool:
     """Return True if the next PersonNameTuple (npn) is compatible
     with the one we have (pn)"""
     # The neutral gender (hk) is used for family names and is
-    # compatible with both masculine and feminine given names
-    if npn.gender and npn.gender != "hk" and (npn.gender != pn.gender):
+    # compatible with both masculine and feminine given names.
+    # A gender-neutral given name ('Regn', 'Stirni') is likewise
+    # compatible with names and patronyms of either gender.
+    if (
+        npn.gender
+        and npn.gender != "hk"
+        and pn.gender != "hk"
+        and (npn.gender != pn.gender)
+    ):
         return False
     if npn.case and npn.case != "-" and (npn.case != pn.case):
         return False

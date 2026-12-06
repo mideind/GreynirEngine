@@ -4782,6 +4782,49 @@ def test_ambiguous_names(r: Greynir) -> None:
     assert "NP-SUBJ person_nf_kk /NP-SUBJ" in s.tree.flat
 
 
+def test_neuter_person_names(r: Greynir) -> None:
+    """BÍN has gender-neutral first names, in the neuter ('Regn',
+    'Logn', 'Lauf'): they are person names as others are"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None, text
+        return s.tree.flat
+
+    assert "PP P fs_þf /P NP person_þf_hk /NP /PP" in flat("Hún talaði við Regn.")
+    assert "NP-SUBJ person_nf_hk /NP-SUBJ" in flat("Í gær kom Regn heim.")
+    assert "no_et_nf_kvk NP-POSS person_ef_hk /NP-POSS" in flat("Bók Regns er góð.")
+    # The predicate agrees with the name
+    assert (
+        "IP NP-SUBJ person_nf_hk /NP-SUBJ VP VP-AUX so_et_p3 /VP-AUX "
+        "NP-PRD lo_sb_nf_et_hk /NP-PRD"
+    ) in flat("Hún sagði að Regn væri ánægt.")
+    assert "NP-SUBJ pfn_hk_et_nf person_nf_hk /NP-SUBJ" in flat("Hán Regn er ánægt.")
+    # As before, 'hán' can stand with a name of another gender
+    assert "NP-SUBJ pfn_hk_et_nf person_nf_kvk /NP-SUBJ" in flat("Hán Alda er ánægt.")
+    # A title after the name
+    assert "NP-OBJ person_þf_hk p no_et_þf_kk" in flat(
+        "Hún hitti Regn, formann félagsins."
+    )
+    # A patronym of either gender joins a gender-neutral first name,
+    # and gives the full name its gender; an unknown surname does not
+    s = r.parse_single("Í gær kom Regn Jónsdóttir heim.")
+    assert s is not None and s.tree is not None
+    assert "NP-SUBJ person_nf_kvk person_nf_kvk /NP-SUBJ" in s.tree.flat
+    assert s.tree.persons == ["Regn Jónsdóttir"]
+    assert "NP-SUBJ person_nf_kk person_nf_kk /NP-SUBJ" in flat(
+        "Í gær kom Regn Jónsson heim."
+    )
+    assert "NP-SUBJ person_nf_hk person_nf_hk /NP-SUBJ" in flat(
+        "Í gær kom Regn Jónsbur heim."
+    )
+    # At the start of a sentence, where a single ambiguous name is a word
+    assert "NP-SUBJ person_nf_kvk person_nf_kvk /NP-SUBJ" in flat(
+        "Regn Jónsdóttir kom í gær."
+    )
+    assert "NP-SUBJ no_et_nf_hk /NP-SUBJ" in flat("Regn féll í gær.")
+
+
 def test_lookup_cache(r: Greynir, monkeypatch) -> None:
     """GreynirBin.lookup_g() caches its results; callers get lists of
     their own, and the cache is emptied when it is full"""

@@ -363,14 +363,16 @@ class WordMatchers:
         token: "BIN_Token", terminal: "BIN_Terminal", m: BIN_Tuple
     ) -> bool:
         """Check name from static phrases, coming from the GreynirEngine.conf file"""
+        if m.fl != "ætt" and m.fl != "nafn":
+            return False
+        if terminal.has_vbits(BIN_Token.VBIT_HK):
+            # Never match neutral terminals: they are for gender-neutral
+            # given names ('Regn'), which are person tokens. Family names
+            # are in the neuter in BÍN, but the person is not.
+            return False
         if m.fl == "ætt":
             # Allow single family names
             return True
-        if m.fl != "nafn":
-            return False
-        if terminal.has_vbits(BIN_Token.VBIT_HK):
-            # Never match neutral terminals
-            return False
         # Check case, if present
         if m.beyging != "-":
             if any(

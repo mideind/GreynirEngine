@@ -5408,11 +5408,12 @@ $score(+8) FyrirbæriMeðGreini_ft/fall/kyn
 # [hún] Kristín (okkar)
 # [hán] Alda Villiljós [er sannfært um að málstaðurinn sé góður]
 
-# Hrein mannanöfn eru látin halda málfræðilegu kyni sínu,
-# þ.e. karl- eða kvenkyni
-Mannsnafn/fall/nkyn → person/fall/nkyn
+# Hrein mannanöfn eru látin halda málfræðilegu kyni sínu. Það er
+# oftast karl- eða kvenkyn, en kynhlutlaus eiginnöfn eru í hvorugkyni
+# í BÍN ('Regn', 'Lauf', 'Stirni')
+Mannsnafn/fall/kyn → person/fall/kyn
 
-Manneskja/fall/nkyn → Ávarp/nkyn/fall? Mannsnafn/fall/nkyn Titill/fall?
+Manneskja/fall/kyn → Ávarp/kyn/fall? Mannsnafn/fall/kyn Titill/fall?
 
 # Ef notað er ávarp ('hán') leyfa reglurnar nöfn í hvort sem er
 # [málfræðilegu] karl- eða kvenkyni, en hnúturinn 'Manneskja' fær
@@ -5427,7 +5428,7 @@ Manneskja/fall → Manneskja/fall/kyn
 Ávarp/kyn/fall →
     ÞekktÁvarp/kyn/fall
 
-Ávarp/nkyn/fall →
+Ávarp/kyn/fall →
     no_et/fall
 
 $score(-6) Ávarp/kyn/fall

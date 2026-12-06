@@ -300,9 +300,9 @@ the repository; ask for the coverage study):
   since that on fixed phrases and verb frames (both December 2026;
   4.3.0). These figures are with BinPackage 2.1.0 (islenska-data
   5.0.0), which `uv.lock` had until 4.3.0. With BinPackage 2.2.0
-  (islenska-data 5.0.1) they are 348 for 4.2.0 and 304 for 4.3.0: 32
+  (islenska-data 5.0.1) they are 348 for 4.2.0 and 303 for 4.3.0: 32
   trees of the sample change, nearly all for names that BÍN has gained,
-  and two sentences stopped parsing, of which one parses again (see
+  and two sentences stopped parsing, which both parse again (see
   *Names*).
   Of the 404, 232 are gaps in the grammar or the
   vocabulary, each diagnosed with a minimal failing sentence and a
@@ -347,11 +347,20 @@ the repository; ask for the coverage study):
   of a sentence, and is not a person when it stands alone ("og Vestri
   spilar í Lengjudeildinni": the football club, where the dative of
   "Vestur" was the only reading; "Ég gaf Vestri bókina" still has the
-  name, as a neuter noun). Only "Vestri" is there. Not done: a name of
-  more than one word ("Lauf Cycles" is a person), and person tokens
-  with a neuter name, for which the grammar has no terminals
-  (`person/fall/nkyn` has two genders: "Hún talaði við Vestur" does not
-  parse);
+  name, as a neuter noun). Only "Vestri" is there. Person names have
+  all three genders in the grammar (`Mannsnafn/fall/kyn`): BÍN has 14
+  first names in the neuter, all but "Regn" since islenska-data 5.0.1,
+  and "Hún talaði við Regn" did not parse. A neuter first name joins
+  with a patronym of either gender, which gives the full name its
+  gender ("Regn Jónsdóttir" is feminine; `_compatible()` in
+  `bintokenizer.py`). A family name on its own, which BÍN has in the
+  neuter, matches the masculine and feminine terminals only, as before
+  (`matcher_person()`). A sample of 203 news sentences with such a name
+  in the middle went from 119 unparsed to 32. Left: in news text these
+  names are mostly companies and the like, which are then persons
+  ("Lauf Cycles", "fataappið Regn") and stand uninflected where the
+  name has an ending ("hjá Lauf", "sögu Lauf Cycles": BÍN has "Laufi",
+  "Laufs");
   a name that is also a word at the very start of a sentence and not in
   the list ("El Azizi lék"); a name
   directly before a noun, which is read as its prefix also where it is
