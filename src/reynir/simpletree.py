@@ -206,6 +206,10 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     "Nl": "NP",
     "NlRunaEða": "NP",
     "SpurnarNafnliður": "NP",
+    # Reciprocal 'hvor við annan': 'hvor' is an NP of its own, beside the PP
+    "GagnkvæmtFornafn": "NP",
+    "GagnkvæmtAnnar": "NP",
+    "NlGagnkvæmtEftirFs": "NP",  # (við) hvorn annan
     "EfLiður": "NP-POSS",
     "EfLiðurForskeyti": "NP-POSS",
     "EfLiðurMagn": "NP-POSS",
@@ -292,6 +296,8 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     "HjSögnSagnb": "VP-AUX",
     "FsLiður": "PP",
     "FsMeðFallstjórn": "PP",
+    "FsGagnkvæmtBotn": "PP",  # (hvor) við annan
+    "AðvörunGagnkvæmtFs": "PP",  # við hvorn annan
     "FsFyrirEftir": "PP",
     "FsUmAðRæða": "PP",
     "FsVarUmAðRæða": "PP",

@@ -6511,6 +6511,54 @@ HverHvorBotn/kyn →
     | 'á:ao' 'fótur:kk'_ft_þf 'annar:fn'_et_þgf/kyn     # á fætur annarri
     | 'af:fs'_þgf 'annar:fn'_et_þgf/kyn                 # af öðru
 
+# The reciprocal pronoun 'hvor/hver ... annar' (each other)
+# 'hvor' (of two) or 'hver' (of more) agrees in gender and case with its
+# antecedent, most often the subject; 'annar' has the case that the verb or
+# the preposition governs, and a preposition goes between the two. Both are
+# singular of individuals ('hvor öðrum') and plural of groups ('hvorir
+# öðrum'). Agreement in gender with the subject is not required here.
+# The opposite order, 'annar hvor', 'annan hvern dag', is something else.
+
+# As an object or a possessive: 'hvor' in the nominative, with the subject
+# as the antecedent. '(Jón og Gunnar hjálpuðu) hvor öðrum', '(Anna og Sigga
+# sakna) hvor annarrar', '(Þau elska) hvort annað', '(gestir sýndu) hver
+# öðrum (virðingu)', '(Þeir lásu bækur) hvor annars'
+NlGagnkvæmt/aukafall →
+    'hvor:fn'_nf/tala/kyn 'annar:fn'/aukafall/tala/kyn
+    | 'hver:fn'_nf/tala/kyn 'annar:fn'/aukafall/tala/kyn
+
+# Enough to beat 'hver' as a noun followed by a pronoun as its modifier
+# ('hver öðrum': FornafnEinkunn, +18), and 'hvort' as a conjunction ('elska
+# hvort annað')
+$score(+24) NlGagnkvæmt/aukafall
+
+NlBeintAndlag/aukafall → NlGagnkvæmt/aukafall
+NlÓbeintAndlag/aukafall → NlGagnkvæmt/aukafall
+EfLiðurStakur → NlGagnkvæmt_ef
+
+# With a preposition: '(Tvíburarnir töluðu) hvor við annan',
+# '(Systurnar horfðu) hvor á aðra', '(Þeir kepptu) hvor á móti öðrum',
+# '(Þeir lágu) hver um annan þveran'. 'hvor' may also agree with an object
+# or with a subject in an oblique case: '(Ég kynnti þá) hvorn fyrir öðrum',
+# '(Þeim líkar vel) hvorum við annan'.
+FsGagnkvæmt →
+    GagnkvæmtFornafn/fall/tala/kyn FsGagnkvæmtBotn/tala/kyn
+
+$score(+12) FsGagnkvæmt
+
+GagnkvæmtFornafn/fall/tala/kyn →
+    'hvor:fn'/fall/tala/kyn | 'hver:fn'/fall/tala/kyn
+
+FsGagnkvæmtBotn/tala/kyn →
+    fs/fall GagnkvæmtAnnar/fall/tala/kyn
+    | "á:ao" 'móti:fs'_þgf GagnkvæmtAnnar_þgf/tala/kyn
+
+GagnkvæmtAnnar/fall/tala/kyn →
+    'annar:fn'/fall/tala/kyn
+    | 'annar:fn'_þf/tala/kyn 'þver:lo'_þf/tala/kyn # (hver um) annan þveran
+
+EinFsAtv → FsGagnkvæmt | AðvörunGagnkvæmtFs
+
 StaktLoEftirNl/tala/fall/kyn →
     ","? LoLiður/tala/fall/kyn
 
@@ -8633,6 +8681,41 @@ FjöldiHluti_et_kk/fall →
 
 $tag(error) VillaFjöldiHluti/fall/kyn
 $score(-99) VillaFjöldiHluti/fall/kyn
+
+# The reciprocal pronoun with 'hvor/hver' in the case of the object instead
+# of the case of its antecedent: '(Þeir hjálpuðu) hvorum öðrum' for 'hvor
+# öðrum'. This is right if the antecedent is in that case too ('Okkur vantar
+# hvorn annan', 'kynnti þá hvorn fyrir öðrum'), so GreynirCorrect checks the
+# subject before it annotates. The score is enough to beat 'hvorum öðrum' as
+# an ordinary noun phrase, but below NlGagnkvæmt (+24), and the same as
+# AðvörunGagnkvæmtFs, so that a particle that the verb takes ('bakka upp
+# hvern annan', Verbs.conf) decides between the two readings. The genitive
+# is also a possessive ('bækur hvors annars'), so that it is not read as an
+# object of the verb instead of a modifier of the noun in front of it.
+NlBeintAndlag/aukafall → AðvörunGagnkvæmt/aukafall
+NlÓbeintAndlag/aukafall → AðvörunGagnkvæmt/aukafall
+EfLiðurStakur → AðvörunGagnkvæmt_ef
+
+AðvörunGagnkvæmt/aukafall →
+    'hvor:fn'/aukafall/tala/kyn 'annar:fn'/aukafall/tala/kyn
+    | 'hver:fn'/aukafall/tala/kyn 'annar:fn'/aukafall/tala/kyn
+
+$tag(error) AðvörunGagnkvæmt/aukafall
+$score(+20) AðvörunGagnkvæmt/aukafall
+
+# A preposition in front of 'hvor/hver' instead of between the two pronouns:
+# '(Þau töluðu) við hvort annað' for 'hvort við annað',
+# '(Tvíburarnir töluðu) við hvorn annan' for 'hvor við annan'
+AðvörunGagnkvæmtFs →
+    fs/fall NlGagnkvæmtEftirFs/fall
+    | "á:ao" 'móti:fs'_þgf NlGagnkvæmtEftirFs_þgf
+
+NlGagnkvæmtEftirFs/fall →
+    'hvor:fn'/tala/kyn 'annar:fn'/fall/tala/kyn
+    | 'hver:fn'/tala/kyn 'annar:fn'/fall/tala/kyn
+
+$tag(error) AðvörunGagnkvæmtFs
+$score(+20) AðvörunGagnkvæmtFs
 
 Aðaltenging →
     > VillaNé

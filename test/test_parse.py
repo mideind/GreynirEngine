@@ -3359,6 +3359,114 @@ def test_reflexive_agreement(r):
     )
 
 
+def test_reciprocal(r):
+    """The reciprocal 'hvor/hver ... annar': 'hvor' agrees with the subject,
+    'annar' has the case that the verb or the preposition governs, and a
+    preposition stands between them"""
+
+    def nonterminals(node, names):
+        if node is None:
+            return names
+        if node.nonterminal is not None and not node.is_interior:
+            names.add(node.nonterminal.name.split("_")[0])
+        for ch in node.enum_child_nodes():
+            nonterminals(ch, names)
+        return names
+
+    # Object of the verb: 'hvor' in the nominative, 'annar' in the case
+    # of the object; both in one noun phrase
+    for sent, obj in (
+        ("Jón og Gunnar hjálpuðu hvor öðrum með verkefnið.", "fn_nf_et_kk fn_þgf_et_kk"),
+        ("Anna og Sigga sakna hvor annarrar.", "fn_nf_et_kvk fn_ef_et_kvk"),
+        ("Vinirnir tveir treysta hvor öðrum.", "fn_nf_et_kk fn_þgf_et_kk"),
+        # 'hver' is not the noun (a hot spring)
+        ("Þeir hjálpuðu hver öðrum.", "fn_nf_et_kk fn_þgf_et_kk"),
+        # 'hvort' is not the conjunction
+        ("Þau elska hvort annað.", "fn_nf_et_hk fn_þf_et_hk"),
+        ("Þær elska hvor aðra.", "fn_nf_et_kvk fn_þf_et_kvk"),
+        # Plural, of groups
+        ("Hóparnir hjálpuðu hvorir öðrum.", "fn_nf_ft_kk fn_þgf_ft_kk"),
+        ("Þau hafa alltaf hjálpað hvort öðru.", "fn_nf_et_hk fn_þgf_et_hk"),
+        ("Þau ætla að hjálpa hvort öðru.", "fn_nf_et_hk fn_þgf_et_hk"),
+    ):
+        s = r.parse_single(sent)
+        assert s and s.tree, sent
+        assert f"NP-OBJ {obj} /NP-OBJ" in s.tree.flat, (sent, s.tree.flat)
+    # Indirect object and possessive
+    s = r.parse_single("Gestir sýndu hver öðrum virðingu.")
+    assert s and s.tree
+    assert "NP-IOBJ fn_nf_et_kk fn_þgf_et_kk /NP-IOBJ NP-OBJ" in s.tree.flat
+    s = r.parse_single("Þeir lásu bækur hvor annars.")
+    assert s and s.tree
+    assert "NP-POSS fn_nf_et_kk fn_ef_et_kk /NP-POSS" in s.tree.flat
+    # With a preposition between them: 'hvor' is a noun phrase of its own,
+    # beside the prepositional phrase
+    for sent, pp in (
+        (
+            "Tvíburarnir töluðu hvor við annan allt kvöldið.",
+            "NP fn_nf_et_kk /NP PP P fs_þf /P NP fn_þf_et_kk /NP /PP",
+        ),
+        (
+            "Systurnar tvær horfðu hvor á aðra og hlógu.",
+            "NP fn_nf_et_kvk /NP PP P fs_þf /P NP fn_þf_et_kvk /NP /PP",
+        ),
+        (
+            "Liðin kepptu hvort á móti öðru.",
+            "NP fn_nf_et_hk /NP PP ao P fs_þgf /P NP fn_þgf_et_hk /NP /PP",
+        ),
+        (
+            "Þeir lágu hver um annan þveran.",
+            "NP fn_nf_et_kk /NP PP P fs_þf /P NP fn_þf_et_kk lo_þf_et_kk /NP /PP",
+        ),
+        # 'hvor' agreeing with an object, or with a subject in the dative
+        (
+            "Ég kynnti mennina hvorn fyrir öðrum.",
+            "NP fn_þf_et_kk /NP PP P fs_þgf /P NP fn_þgf_et_kk /NP /PP",
+        ),
+        (
+            "Þeim líkar vel hvorum við annan.",
+            "NP fn_þgf_et_kk /NP PP P fs_þf /P NP fn_þf_et_kk /NP /PP",
+        ),
+    ):
+        s = r.parse_single(sent)
+        assert s and s.tree, sent
+        assert pp in s.tree.flat, (sent, s.tree.flat)
+        assert "FsGagnkvæmt" in nonterminals(s.deep_tree, set()), sent
+    # The common non-standard forms parse as reciprocals too, with error
+    # nonterminals that GreynirCorrect annotates: 'hvor' in the case of
+    # 'annar', and the preposition in front
+    for sent, nt in (
+        ("Jón og Gunnar hjálpuðu hvorum öðrum með verkefnið.", "AðvörunGagnkvæmt"),
+        ("Anna og Sigga sakna hvorrar annarrar.", "AðvörunGagnkvæmt"),
+        ("Þeir þekkja hvorn annan vel.", "AðvörunGagnkvæmt"),
+        ("Tvíburarnir töluðu við hvorn annan allt kvöldið.", "AðvörunGagnkvæmtFs"),
+        ("Systurnar tvær horfðu á hvora aðra og hlógu.", "AðvörunGagnkvæmtFs"),
+        ("Þau töluðu við hvort annað.", "AðvörunGagnkvæmtFs"),
+        ("Þeir kepptu á móti hvor öðrum.", "AðvörunGagnkvæmtFs"),
+    ):
+        s = r.parse_single(sent)
+        assert s and s.tree, sent
+        assert nt in nonterminals(s.deep_tree, set()), (sent, s.tree.flat)
+    s = r.parse_single("Tvíburarnir töluðu við hvorn annan allt kvöldið.")
+    assert s and s.tree
+    assert "PP P fs_þf /P NP fn_et_kk fn_þf_et_kk /NP /PP" in s.tree.flat
+    # A verb particle is not taken for a preposition
+    s = r.parse_single("Menn eru tilbúnir að bakka upp hvern annan.")
+    assert s and s.tree
+    assert "ao NP-OBJ fn_þf_et_kk fn_þf_et_kk /NP-OBJ" in s.tree.flat, s.tree.flat
+    # Not reciprocals: 'annar hvor' in the opposite order, questions
+    for sent, flat in (
+        ("Annar hvor þeirra kom.", "NP-SUBJ fn_et_nf_kk fn_et_nf_kk NP-POSS"),
+        ("Hann kemur annan hvern dag.", "NP-OBJ fn_et_þf_kk fn_et_þf_kk no_et_þf_kk"),
+        ("Hvor ykkar kom?", "S-QUE NP fn_et_nf_kk NP pfn_ft_ef /NP /NP"),
+        ("Ég veit ekki hvor kom.", "CP-QUE-OBJ"),
+    ):
+        s = r.parse_single(sent)
+        assert s and s.tree, sent
+        assert flat in s.tree.flat, (sent, s.tree.flat)
+        assert not {"NlGagnkvæmt", "FsGagnkvæmt"} & nonterminals(s.deep_tree, set())
+
+
 def test_noun_phrase_and_question_clause_after_um(r):
     """The preposition 'um' can govern a noun phrase and a question clause
     joined by a conjunction: 'upplýsingar um líðan mannsins eða hvort
