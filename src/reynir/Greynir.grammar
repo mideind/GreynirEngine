@@ -1239,6 +1239,8 @@ Setning_et_p3_hk →
     # Sérstök regla fyrir það-sagnir
     # Það rignir (fyrir norðan)
     | NlFrumlagLeppur SögnÞaðLeppur
+    # Það var spáð rigningu
+    | NlFrumlagLeppur ÞolmyndMeðAndlagi
     # 'Til stendur/stóð að halda landsfundinn í júní'
     | SetningTilStendur
 
@@ -1975,6 +1977,8 @@ SagnliðurÁnF →
     | HjSögnSagnb FsAtv? so_sagnb NhFyllingEðaAtv?          # (Í dag) verður/skal/mun [líklega] lent (á brautinni)
     | HjSögnLhÞtSM_p3_et FsAtv? so_mm_sagnb NhFyllingEðaAtv # (Í dag) verður/skal/mun [líklega] ráðist (í verkið)
 
+    | ÞolmyndMeðAndlagi                                     # (Á morgun) er spáð rigningu
+
     | HjSögnMegiSkuli_et_p3 HreinSögn_nh_et_hk SagnInnskot? # [Í dag] má sækja tölvuna (og byrja að vinna)
     | so_0_nh HjSögnNhMeðSo_et_p3          # [hvort] leggja skuli/eigi/þarf/verður [á skatt, breyta honum eða afnema hann]
 
@@ -1986,6 +1990,19 @@ SagnliðurÁnF →
     | so_0_et_p3_gm SagnInnskot                             # (Í dag) fýkur í fólk / kreppir að / losnar um stífluna / segir
 
 $tag(begin_prep_scope) SagnliðurÁnF # Nýtt undirtré fyrir tengingu sagnar og forsetningar
+
+# Ópersónuleg þolmynd þar sem andlag í þágufalli eða eignarfalli stendur
+# á eftir sögninni og annar liður (eða leppur) fremst:
+# (Á morgun / Þá / Það) er/var/verður/hefur verið [víða] spáð rigningu [um allt land]
+# (Í gær) var [loks] beðið svars
+# Sé andlagið fremst er það frumlag: 'Rigningu er spáð'
+ÞolmyndMeðAndlagi →
+    HjSögnLhÞtSM_et_p3 FsAtv? So_1_sagnb_þgf NlBeintAndlag_þgf AtvFsAuka?
+    | HjSögnLhÞtSM_et_p3 FsAtv? So_1_sagnb_ef NlBeintAndlag_ef AtvFsAuka?
+
+# Forsetningarliður á eftir sögninni er líklegri en andlag
+# ('Ekki er vitað nánar um líðan konunnar')
+$score(-8) ÞolmyndMeðAndlagi
 
 Þarf_þf →
     'þurfa:so'_1_þf_gm_fh_et_p3 FsRunaEftirSögn? NlBeintAndlag_þf # Þarf [til þess] lagafyrirmæli

@@ -260,6 +260,7 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     # "NhSögn": "VP",
     "NhEinfaldur": "VP",
     "SagnliðurÁnF": "VP",
+    "ÞolmyndMeðAndlagi": "VP",
     "SagnliðurSníkill": "VP",
     "ÖfugurSagnliður": "VP",
     "SagnliðurVh": "VP",

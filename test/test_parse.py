@@ -5190,3 +5190,42 @@ def test_phrase_after_partial_match(r: Greynir) -> None:
     s = r.parse_single("Liðið er við því búið að missa leikmenn.")
     assert s is not None and s.tree is not None
     assert "PP P fs_þgf /P NP pfn_hk_et_þgf /NP /PP" in s.tree.flat
+
+
+def test_impersonal_passive_with_object(r: Greynir) -> None:
+    """Impersonal passive where an object in the dative or genitive follows
+    the verb, and an adverbial or an expletive is first in the sentence"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None
+        return s.tree.flat
+
+    passive = "VP VP-AUX so_et_p3 /VP-AUX VP so_1_þgf_sagnb /VP NP-OBJ "
+    for text in (
+        "Á morgun er spáð rigningu.",
+        "Þá er spáð rigningu.",
+        "Samkvæmt kortinu er spáð rigningu.",
+        "Í dag var mótmælt hækkunum.",
+        "Veðurstofan segir að á morgun sé spáð rigningu.",
+    ):
+        assert passive + "no_" in flat(text), text
+    assert "NP-ES pfn_hk_nf_et /NP-ES " + passive in flat("Það var spáð rigningu.")
+    f = flat("Í dag var hent rusli.")
+    assert passive + "no_et_þgf_kk /NP-OBJ" in f and "NP-SUBJ" not in f
+    assert "VP so_1_ef_sagnb /VP NP-OBJ no_et_ef_hk /NP-OBJ" in flat(
+        "Í gær var beðið svars."
+    )
+    # A noun phrase before the verb is the subject, as before
+    assert "NP-SUBJ no_et_þgf_kvk /NP-SUBJ" in flat("Rigningu er spáð á morgun.")
+    # A prepositional phrase after the verb is not read as an object
+    f = flat("Ekki er vitað nánar um líðan konunnar.")
+    assert "NP-OBJ" not in f and "PP P fs_þf /P NP no_et_þf_kvk" in f
+    # Wind directions before a noun or a measure
+    assert "NP-OBJ eo no_et_þgf_kk /NP-OBJ" in flat("Á morgun er spáð norðan strekkingi.")
+    assert "NP-OBJ eo tala_ft_þgf_kk ao tala_ft_þgf_kk no_ft_þgf_kk /NP-OBJ" in flat(
+        "Á morgun er spáð norðan 8 til 15 metrum á sekúndu."
+    )
+    assert "NP-SUBJ eo no_et_nf_kk /NP-SUBJ" in flat("Norðan strekkingur verður á morgun.")
+    # ...where the same words are still prepositions
+    assert "PP P fs_ef /P NP no_ft_ef_kvk /NP /PP" in flat("Hann býr norðan heiða.")
