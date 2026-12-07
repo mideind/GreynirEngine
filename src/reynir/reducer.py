@@ -154,10 +154,30 @@ from .fastparser import (
     ffi,
     ffi_NULL,
 )
-from .settings import Preferences, NounPreferences, NounPredicates
+from .settings import (
+    Preferences,
+    NounPreferences,
+    NounPredicates,
+    AdjectivePredicates,
+)
 from .verbframe import VerbFrame
 from .binparser import BIN_Token, BIN_Terminal
 
+
+# An adjective with a $score(n) pragma in AdjectivePredicates.conf takes
+# its argument before it, if at all ('var mér mikilvægt', hardly 'var
+# mikilvægt mér'). The score applies in full when nothing that can be the
+# argument stands before the adjective, so that a noun after it is read as
+# its head ('er mikilvæg atvinnugrein'). When a possible argument does stand
+# before it, the penalty is at most this. That is enough to read 'því' as an
+# adverb ('það er því mikilvægt að ...') and to leave a dative with the verb
+# that governs it ('þetta reyndist þeim best'), but not enough to take a
+# dative from the adjective when nothing else can have it ('er öllum ljóst').
+_ADJ_ARGUMENT_BEFORE_SCORE = -20
+# Terminal categories of adverbs, and of words that govern a case
+# without being in it
+_ADVERB_CATS = frozenset(("ao", "eo"))
+_NOT_NOMINAL_CATS = frozenset(("fs", "so"))
 
 # Types for data used in the reduction process
 
@@ -1093,6 +1113,24 @@ class Reducer:
         # Second pass: score the terminals
         return self._score_options(finals, tokens, w.start, w.end)
 
+    @staticmethod
+    def _argument_before(finals: FinalsDict, i: int, start: int) -> bool:
+        """Return True if the token at index i, an adjective, can have a
+        dative argument before it ('var mér [svo] mikilvægt'): the nearest
+        token before it that is not only an adverb, at most three adverbs
+        away, can be a nominal in the dative in the parse forest"""
+        for j in range(i - 1, max(start, i - 4) - 1, -1):
+            adverb = False
+            for t in finals.get(j, ()):
+                first = t.first
+                if first in _ADVERB_CATS:
+                    adverb = True
+                elif first not in _NOT_NOMINAL_CATS and t.has_variant("þgf"):
+                    return True
+            if not adverb:
+                break
+        return False
+
     def _score_options(
         self, finals: FinalsDict, tokens: TokensDict, start: int, end: int
     ) -> ScoreDict:
@@ -1104,6 +1142,8 @@ class Reducer:
         # the terminal alternatives for each token
         scores: ScoreDict = dict()
         noun_prefs = NounPreferences.DICT
+        adj_scores = AdjectivePredicates.SCORES
+        adj_args = AdjectivePredicates.ARGUMENTS
 
         # Loop through the indices of the tokens spanned by this tree
         for i in range(start, end):
@@ -1227,6 +1267,33 @@ class Reducer:
                         # If this is a composite word, it's less likely
                         # to be an adjective, so give it a penalty
                         sc[t] -= 3
+                    if adj_scores and t.has_any_vbits(BIN_Token.VBIT_SCASES):
+                        # The reading of the adjective where it takes an
+                        # argument in a case ('hann var mér góður'): apply
+                        # the score from a $score(n) pragma in
+                        # AdjectivePredicates.conf, if there is one (see
+                        # _ADJ_ARGUMENT_BEFORE_SCORE). If more than one
+                        # adjective can be meant, apply the most positive
+                        # adjustment.
+                        adj_score: Optional[int] = None
+                        for m in token.meanings:
+                            if m.ordfl != "lo":
+                                continue
+                            lemma = m.stofn.rsplit("-", maxsplit=1)[-1]
+                            if lemma not in adj_args:
+                                # Not an adjective that takes an argument
+                                continue
+                            a_sc = adj_scores.get(lemma)
+                            if a_sc is None:
+                                # An adjective without a score
+                                adj_score = None
+                                break
+                            if adj_score is None or a_sc > adj_score:
+                                adj_score = a_sc
+                        if adj_score is not None:
+                            if self._argument_before(finals, i, start):
+                                adj_score = max(adj_score, _ADJ_ARGUMENT_BEFORE_SCORE)
+                            sc[t] += adj_score
                     # For adjectives ending with 'andi', we strongly prefer verbs in
                     # present participle (lýsingarháttur nútíðar)
                     if txt.endswith("andi") and any(

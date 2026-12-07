@@ -5019,3 +5019,52 @@ def test_simplifier_navigation(r: Greynir) -> None:
         general.go(s.deep_tree)
         assert fast.result == general.result
         assert fast.tree.flat == s.tree.flat
+
+
+def test_adjective_argument_score(r: Greynir) -> None:
+    """Adjectives that take a dative argument, and those of them that have
+    a $score() in AdjectivePredicates.conf because they are much more
+    often attributes of the noun that follows"""
+    from reynir.settings import AdjectivePredicates
+
+    assert "þgf" in AdjectivePredicates.ARGUMENTS["vanur"]
+    assert "vanur" not in AdjectivePredicates.SCORES
+    assert AdjectivePredicates.SCORES["góður"] < 0
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None
+        return s.tree.flat
+
+    # The dative is the argument of the adjective
+    for text in (
+        "Hann er vanur þessu.",
+        "Landið er nátengt Evrópusambandinu.",
+        "Hún er háð því.",
+        "Hann er því samþykkur.",
+        "Hann er sammála ráðherra.",
+        # Adjectives with a score, with the argument before them...
+        "Þetta er Íslandi mikilvægt.",
+        "Hún var mér alltaf góð.",
+        "Þetta er öllum ljóst.",
+        # ...or with an unambiguous dative after them
+        "Vísindin eru mikilvæg öllu samfélaginu.",
+    ):
+        f = flat(text)
+        assert "sþgf" in f and "NP-ADP" in f, text
+    # The noun is not a dative argument of the adjective before it,
+    # although it has the same form in the dative...
+    for text in (
+        "Þetta er gott lið.",
+        "Ferðaþjónusta er mikilvæg atvinnugrein.",
+        "Þetta eru erfið verkefni.",
+    ):
+        f = flat(text)
+        assert "sþgf" not in f and "NP-PRD lo_nf" in f, text
+    # ...and 'því' is an adverb here
+    for text in (
+        "Það er því mikilvægt að byrja vel.",
+        "Það er því ljóst að þetta gengur ekki.",
+    ):
+        f = flat(text)
+        assert "sþgf" not in f and "NP-PRD eo lo_sb_nf" in f, text
