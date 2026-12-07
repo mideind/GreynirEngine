@@ -7364,6 +7364,15 @@ $tag(inherit_noun) NlViðbót/tala/fall/kyn
 FsRunaEftirSögn →
     FsRuna AtvTímaliður?    # (Jón ítrekaði) á Alþingi síðastliðinn vetur (beiðni sína)
     | AtvTímaliður          # (Kjarninn birti) í lok janúar (úttekt á málinu)
+    # (Þeir voru) þá í raun (Þjóðverjar), (Hún borðaði) líka í flýti (matinn)
+    | AtvOgFsRuna AtvTímaliður?
+
+AtvOgFsRuna →
+    Atviksliður FsRuna
+
+# Nafnliðurinn á eftir er oftar hluti af forsetningarliðnum
+# ('var áður á meðal hluthafa Virðingar')
+$score(-4) AtvOgFsRuna
 
 AtvTímaliður →
     Atviksliður? Tímaliður  # strax síðastliðið sumar

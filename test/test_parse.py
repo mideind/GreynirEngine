@@ -5229,3 +5229,22 @@ def test_impersonal_passive_with_object(r: Greynir) -> None:
     assert "NP-SUBJ eo no_et_nf_kk /NP-SUBJ" in flat("Norðan strekkingur verður á morgun.")
     # ...where the same words are still prepositions
     assert "PP P fs_ef /P NP no_ft_ef_kvk /NP /PP" in flat("Hann býr norðan heiða.")
+
+
+def test_adverb_before_prepositional_phrase(r: Greynir) -> None:
+    """An adverb and a prepositional phrase between a verb and its complement"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None
+        return s.tree.flat
+
+    mid = "/VP ADVP ao /ADVP PP P fs_þgf /P NP no_et_þgf_kvk /NP /PP NP-PRD "
+    assert mid + "no_ft_nf_kk /NP-PRD" in flat("Þeir voru þá í raun Þjóðverjar.")
+    assert mid + "no_ft_nf_kk /NP-PRD" in flat("Þeir voru nú í raun Þjóðverjar.")
+    assert mid + "no_et_nf_kk /NP-PRD" in flat("Hann er líka í raun forstjóri.")
+    assert mid + "no_et_nf_kk /NP-PRD" in flat("Hann er ekki í raun forstjóri.")
+    assert (
+        "VP so_1_þf_et_p3 /VP ADVP ao /ADVP PP P fs_þgf /P NP no_et_þgf_kk /NP /PP "
+        "NP-OBJ no_et_þf_kk /NP-OBJ" in flat("Hún borðaði líka í flýti matinn.")
+    )
