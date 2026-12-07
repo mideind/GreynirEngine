@@ -5068,6 +5068,36 @@ def test_adjective_argument_score(r: Greynir) -> None:
     ):
         f = flat(text)
         assert "sþgf" not in f and "NP-PRD eo lo_sb_nf" in f, text
+    # 'voða' before a form of 'góður' is an adverb, not a form of the noun
+    # 'voði' in the dative (an entry in [ambiguous_phrases])
+    f = flat("Þetta er voða gott útivistarsvæði.")
+    assert "sþgf" not in f and "NP-PRD eo lo_nf_et_hk no_et_nf_hk" in f
+    assert "PP P fs_þgf /P NP no_et_þgf_kk /NP /PP" in flat("Þau voru í voða.")
+    # Other entries in Phrases.conf that keep a fixed phrase from being
+    # read as the argument of an adjective, or as a noun phrase
+    f = flat("Hún var á leið heim.")
+    assert "sþgf" not in f and "PP P fs_þgf /P NP no_et_þgf_kvk /NP /PP" in f
+    f = flat("Þess vegna er komin krafa um breytingar.")
+    assert f.startswith("S0 S-MAIN IP PP NP pfn_hk_et_ef /NP P fs_ef /P /PP")
+    f = flat("Það er þess vegna mikilvægt að byrja vel.")
+    assert "sþgf" not in f and "PP NP pfn_hk_et_ef /NP P fs_ef /P /PP" in f
+    assert "NP-PRD eo eo lo_sb_nf_et_kvk /NP-PRD" in flat("Hún er enn þá föst.")
+    assert "NP-PRD eo eo no_et_nf_kk /NP-PRD" in flat("Hann er enn þá meðlimur.")
+    f = flat("Það er eins gott að fara.")
+    assert "sþgf" not in f and "NP-PRD eo lo_sb_nf_et_hk /NP-PRD" in f
+    f = flat("Hann er því búinn að bæta metið.")
+    assert "sþgf" not in f and "NP-PRD eo lo_sb_nf_et_kk /NP-PRD" in f
+    # 'hún' is the pronoun, not the noun 'húnn' as the argument of 'búinn'
+    # (a preference in Prefs.conf)
+    f = flat("Þá er hún búin að finna sér mann.")
+    assert "sþgf" not in f and "NP-SUBJ pfn_kvk_et_nf /NP-SUBJ" in f
+    # ...but in 'við því búinn að', 'því' is the pronoun and 'við' the preposition
+    for text in (
+        "Hann er við því búinn að þurfa að fara með skömmum fyrirvara.",
+        "Bændur voru samt við því búnir að þurfa að taka féð niður.",
+    ):
+        f = flat(text)
+        assert "sþgf" not in f and "PP P fs_þgf /P NP pfn_hk_et_þgf /NP /PP" in f
 
 
 def test_phrase_after_partial_match(r: Greynir) -> None:
@@ -5077,3 +5107,6 @@ def test_phrase_after_partial_match(r: Greynir) -> None:
     assert s is not None and s.tree is not None
     # 'fyrir neðan' is a static phrase: a single token
     assert any(t.txt == "fyrir neðan" for t in s.tokens)
+    s = r.parse_single("Liðið er við því búið að missa leikmenn.")
+    assert s is not None and s.tree is not None
+    assert "PP P fs_þgf /P NP pfn_hk_et_þgf /NP /PP" in s.tree.flat
