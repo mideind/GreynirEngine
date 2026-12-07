@@ -2384,6 +2384,19 @@ def test_postposed_vegna(r):
     assert s and s.tree
 
 
+def test_vegna_not_adjective(r):
+    """'vegna' before a noun phrase is the preposition, not a form of the
+    adjective 'veginn' agreeing with the noun (Prefs.conf)"""
+    for txt in (
+        "Því er eðlilegt að spyrja hvers vegna þróunin er ekki hraðari.",
+        "Ekki er ljóst hvers vegna lögreglustöðin var skotmark.",
+        "Hann spurði hvers vegna Carrington væri að koma.",
+    ):
+        s = r.parse_single(txt)
+        assert s and s.tree
+        assert [t.category for t in s.terminals if t.text == "vegna"] == ["fs"]
+
+
 def test_pronoun_postposed_adjective(r):
     """A personal pronoun followed by an agreeing adjective phrase
     should form a noun phrase: '(með) hann fremstan (í fararbroddi)'"""
@@ -2888,6 +2901,7 @@ if __name__ == "__main__":
     test_sem_role_relative_clause(g)
     test_oblique_subject_infinitive(g)
     test_postposed_vegna(g)
+    test_vegna_not_adjective(g)
     test_pronoun_postposed_adjective(g)
     test_designation_numeral(g)
     test_skommu_eftir_ad(g)
