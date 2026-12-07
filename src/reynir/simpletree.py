@@ -351,6 +351,7 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     "Sem": "C",
     "EnOgEða": "C",
     "Nema": "C",
+    "HvaðÞá": "C",
     "OgSem": "C",
     "AðÞvíEr": "C",
     "AnnaðhvortSt": "C",

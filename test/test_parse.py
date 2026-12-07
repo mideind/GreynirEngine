@@ -5248,3 +5248,26 @@ def test_adverb_before_prepositional_phrase(r: Greynir) -> None:
         "VP so_1_þf_et_p3 /VP ADVP ao /ADVP PP P fs_þgf /P NP no_et_þgf_kk /NP /PP "
         "NP-OBJ no_et_þf_kk /NP-OBJ" in flat("Hún borðaði líka í flýti matinn.")
     )
+
+
+def test_hvad_tha(r: Greynir) -> None:
+    """'hvað þá' ('let alone') at the end of a clause"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None
+        return s.tree.flat
+
+    assert "CP-ADV-CMP C p fn ao /C NP lo_nf_ft_kk no_ft_nf_kk /NP /CP-ADV-CMP" in flat(
+        "Vika er langur tími í pólitík, hvað þá margir mánuðir."
+    )
+    assert "CP-ADV-CMP C p fn ao /C PP P fs_þgf /P NP no_et_þgf_hk" in flat(
+        "Það er erfitt að stofna fyrirtæki, hvað þá í landi sem maður er ekki frá."
+    )
+    assert "CP-ADV-CMP C p fn ao /C CP-ADV-TEMP C st /C IP" in flat(
+        "Þetta er ekkert smáræði, hvað þá þegar kjörsóknin er lítil."
+    )
+    # 'hvað' is still a question word before 'þá'
+    assert "CP-QUE-OBJ NP fn_et_nf_hk /NP IP ADVP ao /ADVP" in flat(
+        "Hann spurði hvað þá yrði eftir."
+    )

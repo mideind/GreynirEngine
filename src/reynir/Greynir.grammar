@@ -1176,6 +1176,18 @@ SamanburðurNl →
     SamanburðarNlTenging Nl_nf AtvFs? # þar af einn alvarlega
     | Samanburðarmerki? "þar:ao" "með:ao" 'telja:so'_lhþt_sb_nf/tala/kyn Nl_nf/tala/kyn AtvFs? # þar með talinn allur þingflokkur Framsóknar
     | Samanburðarmerki 'annað:fn'_þgf_et_hk "nær:ao"   # Viðskiptablaðið styður ekki jafnaðarstefnuna; öðru nær.
+    # (Hann á ekki bíl,) hvað þá hús; (ekki í borginni,) hvað þá í sveitinni;
+    # (erfitt er að ná endum saman,) hvað þá að kaupa íbúð / hvað þá ef vextir hækka
+    | HvaðÞá Nl_nf AtvFs?
+    | HvaðÞá Nl_þf AtvFs?
+    | HvaðÞá Nl_þgf AtvFs?
+    | HvaðÞá Nl_ef AtvFs?
+    | HvaðÞá FsAtv
+    | HvaðÞá NhFylling
+    | HvaðÞá Atvikssetning
+
+HvaðÞá →
+    Samanburðarmerki? "og:st"? "hvað:fn" "þá:ao" "heldur:ao"?
 
 SamanburðarNlTenging →
     HeldurEn                                # 'Forseti á ekki að gera meiri breytingu á sér (heldur) en forsætisráðherra'
