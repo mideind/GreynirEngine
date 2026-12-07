@@ -693,38 +693,65 @@ class Grammar:
         # Override this to create custom nonterminals or add optimizations
         return Nonterminal(name, fname, line)
 
-    def _write_binary(self, fname: str) -> None:
-        """Write grammar to binary file. Called after reading a grammar text file
-        that is newer than the corresponding binary file. The data is written
+    def _binary_image(self) -> bytes:
+        """Return the grammar in the binary format that the C++ parser
+        reads, i.e. the content of the binary grammar file"""
+        # Version header
+        header = "Greynir00.00.01\n".encode("ascii")  # 16 bytes total
+        # What follows the header is a sequence of 32-bit integers. They are
+        # collected in a list and packed in one go, as this is done every
+        # time a grammar is read (see _read_from_generator()). The counts,
+        # indices and priorities are unsigned in the file format, but they
+        # are far below 2**31, where signed and unsigned are the same bytes
+        # (and struct.pack() raises an exception for a larger value).
+        num_nt = self.num_nonterminals
+        # Number of terminals and nonterminals in grammar
+        ints: List[int] = [self.num_terminals, num_nt]
+        # Root nonterminal
+        assert self.root is not None
+        ints.append(self.root.index)
+        # Write nonterminals in numeric order, -1 first downto -N
+        for ix in range(num_nt):
+            nt = self.lookup_nonterminal(-1 - ix)
+            plist = self[nt] if nt else []
+            ints.append(len(plist))
+            # Write productions along with their indices and priorities
+            for prio, p in plist:
+                ints.append(p.index)
+                ints.append(prio)
+                ints.append(len(p))
+                ints.extend(p.prod)
+        return header + struct.pack("<{0}i".format(len(ints)), *ints)
+
+    @staticmethod
+    def _binary_is_current(fname: str, image: bytes) -> bool:
+        """Return True if the binary grammar file exists and has
+        the given content"""
+        try:
+            if os.path.getsize(fname) != len(image):
+                return False
+            with open(fname, "rb") as f:
+                return f.read() == image
+        except OSError:
+            return False
+
+    def _write_binary(self, fname: str, image: Optional[bytes] = None) -> None:
+        """Write grammar to binary file. Called after reading a grammar text
+        file whose binary file is missing or out of date. The data is written
         to a temporary file which is then atomically renamed to the target
         file name, so that a process that is killed during the write can
         never leave a truncated binary grammar behind."""
+        if image is None:
+            image = self._binary_image()
+        num_nt = self.num_nonterminals
         tmp_fname = "{0}.tmp.{1}".format(fname, os.getpid())
         try:
             with open(tmp_fname, "wb") as f:
                 if Settings.DEBUG:
                     print("Writing binary grammar file {0}".format(fname))
-                # Version header
-                f.write("Greynir00.00.01\n".encode("ascii"))  # 16 bytes total
-                num_nt = self.num_nonterminals
-                # Number of terminals and nonterminals in grammar
-                f.write(struct.pack("<II", self.num_terminals, num_nt))
-                # Root nonterminal
-                assert self.root is not None
-                if Settings.DEBUG:
+                    assert self.root is not None
                     print("Root index is {0}".format(self.root.index))
-                f.write(struct.pack("<i", self.root.index))
-                # Write nonterminals in numeric order, -1 first downto -N
-                for ix in range(num_nt):
-                    nt = self.lookup_nonterminal(-1 - ix)
-                    plist = self[nt] if nt else []
-                    f.write(struct.pack("<I", len(plist)))
-                    # Write productions along with their indices and priorities
-                    for prio, p in plist:
-                        lenp = len(p)
-                        f.write(struct.pack("<III", p.index, prio, lenp))
-                        if lenp:
-                            f.write(struct.pack("<" + str(lenp) + "i", *p.prod))
+                f.write(image)
             # Atomic on both POSIX and Windows. On Windows, the replace
             # can fail transiently with a PermissionError if another
             # process happens to have the target file open for reading
@@ -1541,6 +1568,7 @@ class Grammar:
 
         if binary_fname is not None:
             # Check whether to write a fresh binary file
+            image = self._binary_image()
             if force_new_binary:
                 # Always write a fresh binary file if this flag is set
                 binary_file_time = None
@@ -1551,9 +1579,26 @@ class Grammar:
                     )
                 except os.error:
                     binary_file_time = None
-            if binary_file_time is None or binary_file_time < self._file_time:
-                # No binary file or older than text file: write a fresh one
-                self._write_binary(binary_fname)
+            if (
+                binary_file_time is None
+                or binary_file_time < self._file_time
+                or not self._binary_is_current(binary_fname, image)
+            ):
+                # No binary file, or older than the text file, or not what
+                # this grammar compiles to: write a fresh one. The time
+                # stamps alone do not tell whether the binary belongs to the
+                # grammar: the binary file is created when the package is
+                # first used, so it is not among the installed files, and an
+                # upgrade of the package leaves it in place. If the installer
+                # gives the new grammar text file an older time stamp than
+                # that (uv links the files of a package from its cache, with
+                # the time stamps they got there), the binary of the previous
+                # version would be used with the new grammar, and the
+                # production indices of the parser core would not be those of
+                # the grammar (a KeyError in Node._add_family()). Likewise,
+                # a derived grammar class may add rules to those of the file,
+                # as GreynirCorrect and GreynirServer do.
+                self._write_binary(binary_fname, image)
 
     def follow_set(
         self, nonterminal: Nonterminal

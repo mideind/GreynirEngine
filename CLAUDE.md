@@ -97,13 +97,19 @@ The parsing pipeline, orchestrated by the `Greynir` class in `reynir.py`
 2. **Grammar** — `Greynir.grammar` is a ~8,300-line CFG for Icelandic in extended
    BNF, read by `grammar.py`. It is compiled to a binary form
    (`Greynir.grammar.bin`, gitignored) automatically at runtime whenever the
-   source grammar file is newer. The binary is written atomically (temp file +
-   `os.replace`), and regeneration is serialized across processes with a
-   `filelock` lock file next to the binary (`Greynir.grammar.bin.lock`);
-   acquisition times out with a `GrammarError` instead of hanging. The lock
-   is only taken when the binary is missing or stale — the warm path is
+   source grammar file is newer, or the binary is not what the grammar
+   compiles to (`Grammar._binary_is_current()` compares the two every time
+   a grammar is read: the binary is not among the installed files, so an
+   upgrade leaves the old one in place, and an installer may give the new
+   grammar file an older time stamp than it has). The binary is written
+   atomically (temp file + `os.replace`), and regeneration is serialized
+   across processes with a `filelock` lock file next to the binary
+   (`Greynir.grammar.bin.lock`); acquisition times out with a
+   `GrammarError` instead of hanging. The lock is only taken when the
+   binary is missing or older than the grammar file — the warm path is
    lock-free, guarded only by an in-process `threading.Lock` protecting the
-   class-level grammar caches. The binary is a pure function
+   class-level grammar caches (a newer binary with the wrong content is
+   replaced without the lock). The binary is a pure function
    of the grammar text (`test/test_binary_grammar.py` compiles it under two
    hash seeds): nothing in `grammar.py` that decides the order or numbering
    of productions may iterate over a set. A rule's free variants (those not
