@@ -5098,6 +5098,56 @@ def test_adjective_argument_score(r: Greynir) -> None:
     ):
         f = flat(text)
         assert "sþgf" not in f and "PP P fs_þgf /P NP pfn_hk_et_þgf /NP /PP" in f
+    # 'þá' is not the noun 'þá' (a preference with '<<<<' in Prefs.conf)
+    for text in (
+        "Þá var komin ró á hlutina.",
+        "Þá var einnig tilkynnt um slagsmál í miðborginni.",
+        "Þá er líka rétt að hafa þetta í huga.",
+    ):
+        assert flat(text).startswith("S0 S-MAIN IP ADVP ao /ADVP VP")
+
+
+def test_tha(r: Greynir) -> None:
+    """The adverb 'þá' in positions where the sentence had no parse
+    unless 'þá' was read as the noun 'þá'"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None
+        return s.tree.flat
+
+    def no_noun(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None
+        assert s.terminals is not None
+        cats = [t.category for t in s.terminals if t.text.lower() == "þá"]
+        assert cats and "no" not in cats
+        return s.tree.flat
+
+    # After the verb and its subject, and before a predicate or an object
+    assert "NP-SUBJ no_ft_nf_kk /NP-SUBJ NP-PRD eo no_ft_nf_kk /NP-PRD" in no_noun(
+        "Eru læknar þá sjúkdómafræðingar?"
+    )
+    assert "NP-PRD eo no_et_nf_hk /NP-PRD" in no_noun("Árið 2021 var hann þá barn.")
+    assert "NP-OBJ eo no_et_þf_hk /NP-OBJ" in no_noun(
+        "Þar notaði blaðamaður þá tækifærið."
+    )
+    assert "NP eo person_nf_kk /NP" in no_noun("Hver var þarna, spurði þá Valur.")
+    # ...but the free adverb is preferred where it is possible
+    assert "/VP ADVP ao /ADVP NP-SUBJ" in no_noun("Var þá flokkurinn í skjölunum?")
+    # After a comparison phrase at the start of the sentence
+    assert "/CP-ADV-CMP ao VP VP so_0_et_p1 /VP NP-SUBJ" in no_noun(
+        "Sem varnarmaður þá er ég á því máli."
+    )
+    no_noun("Líkt og toppliðið þá hefur liðið ekki tapað leik.")
+    # 'þess þá heldur' is a phrase
+    assert flat("Þess þá heldur er ég þakklát.").startswith(
+        "S0 S-MAIN IP ADVP ao ao ao /ADVP"
+    )
+    # 'þá' as a determiner is still that
+    assert "NP fn_et_þf_kvk no_et_þf_kvk" in flat(
+        "Hann minnti á þá samþykkt í viðtalinu."
+    )
 
 
 def test_phrase_after_partial_match(r: Greynir) -> None:

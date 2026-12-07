@@ -259,6 +259,9 @@ _NOUN_PREP_NO_HEAD_PENALTY = -4
 _A_VERB_PENALTY = -24
 _A_VERB_QUESTION_BONUS = 10
 _LENGTH_BONUS_FACTOR = 10  # For length bonus, multiply number of tokens by this factor
+# The largest factor of a preference in Prefs.conf that is applied to the bonus
+# of the better readings (the factor of '<<<')
+_MAX_BONUS_FACTOR = 9
 
 _CASES_SET = BIN_Token.CASES_SET
 
@@ -1184,14 +1187,18 @@ class Reducer:
                         if wt.first in worse:
                             for bt in s:
                                 if wt is not bt and bt.first in better:
+                                    # The strongest preference ('<<<<') only adds
+                                    # to the penalty of the worse reading: a larger
+                                    # bonus would favor the literal terminals among
+                                    # the better readings over the others
+                                    b_factor = min(factor, _MAX_BONUS_FACTOR)
+                                    adj_w = -2 * factor
                                     if bt.is_literal:
                                         # Literal terminal:
                                         # be even more aggressive in promoting it
-                                        adj_w = -2 * factor
-                                        adj_b = +6 * factor
+                                        adj_b = +6 * b_factor
                                     else:
-                                        adj_w = -2 * factor
-                                        adj_b = +4 * factor
+                                        adj_b = +4 * b_factor
                                     adj_worse[wt] = min(adj_worse[wt], adj_w)
                                     adj_better[bt] = max(adj_better[bt], adj_b)
                 for wt, adj in adj_worse.items():

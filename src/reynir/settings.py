@@ -779,15 +779,14 @@ class Settings:
         # Format: word worse1 worse2... < better
         # If two less-than signs are used, the preference is even stronger (tripled)
         # If three less-than signs are used, the preference is super strong (nine-fold)
-        factor = 9
-        a = s.lower().split("<<<", maxsplit=1)
-        if len(a) != 2:
-            factor = 3
-            a = s.lower().split("<<", maxsplit=1)
-            if len(a) != 2:
-                # Not doubled preference: try a normal one
-                a = s.lower().split("<", maxsplit=1)
-                factor = 1
+        # Four less-than signs are for a reading that is next to never right,
+        # such as the noun 'þá': the better readings get the same bonus as
+        # with three, and the worse ones a penalty that outweighs the
+        # difference between whole sentence structures (see reducer.py)
+        for op, factor in (("<<<<", 125), ("<<<", 9), ("<<", 3), ("<", 1)):
+            a = s.lower().split(op, maxsplit=1)
+            if len(a) == 2:
+                break
         if len(a) != 2:
             raise ConfigError("Ambiguity preference missing less-than sign '<'")
         w = a[0].split()

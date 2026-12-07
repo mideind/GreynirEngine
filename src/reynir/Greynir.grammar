@@ -1249,7 +1249,9 @@ $score(+64) SetningUmAðRæða # Mjög líklega réttur skilningur á þessari o
 UmAo → "um:ao"
 
 SetningForskeyti →
-    FsAtv ","? | SamanburðarForskeyti ","?
+    FsAtv ","?
+    # 'Sem varnarmaður þá er ég á því máli', 'Líkt og toppliðið þá hefur liðið ...'
+    | SamanburðarForskeyti ","? "þá:ao"?
 
 SamanburðarForskeyti →
     # 'Líkt og bakarar eru smiðir óhressir með þetta'
