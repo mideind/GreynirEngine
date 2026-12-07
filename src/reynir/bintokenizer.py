@@ -1919,6 +1919,18 @@ class MatchingStream:
             if head:
                 yield from self.match(head, ix)
 
+        def give_up() -> TokenIterator:
+            """No phrase matches from the first token of the queue: yield
+            that token only. The tokens after it go back to be processed
+            again, since a phrase may start at one of them ('er við því
+            búinn að', where 'er við' is the start of 'vera* við hlið' and
+            'við því búinn* að' is a phrase)."""
+            nonlocal tq
+            pushback[0:0] = tq[1:]
+            first = tq[0]
+            tq = []
+            yield first
+
         while True:
 
             if pushback:
@@ -1928,9 +1940,12 @@ class MatchingStream:
                     token = next(token_stream)
                 except StopIteration:
                     # Token stream is exhausted
-                    if pending is None:
+                    if pending is not None:
+                        yield from release()
+                    elif tq:
+                        yield from give_up()
+                    else:
                         break
-                    yield from release()
                     state = defaultdict(list)
                     continue
 
@@ -1940,6 +1955,11 @@ class MatchingStream:
                     if pending is not None:
                         pushback.insert(0, token)
                         yield from release()
+                        state = defaultdict(list)
+                        continue
+                    if len(tq) > 1:
+                        pushback.insert(0, token)
+                        yield from give_up()
                         state = defaultdict(list)
                         continue
                     yield from tq
@@ -2013,6 +2033,11 @@ class MatchingStream:
                         # afresh with what came after it
                         pushback.insert(0, token)
                         yield from release()
+                        state = defaultdict(list)
+                        continue
+                    if len(tq) > 1:
+                        pushback.insert(0, token)
+                        yield from give_up()
                         state = defaultdict(list)
                         continue
                     # Yield the accumulated token queue

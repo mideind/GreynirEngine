@@ -5068,3 +5068,12 @@ def test_adjective_argument_score(r: Greynir) -> None:
     ):
         f = flat(text)
         assert "sþgf" not in f and "NP-PRD eo lo_sb_nf" in f, text
+
+
+def test_phrase_after_partial_match(r: Greynir) -> None:
+    """A phrase that starts inside a failed partial match of another
+    phrase is found ('er við' starts 'vera* við hlið' in Phrases.conf)"""
+    s = r.parse_single("Hann er hér fyrir neðan.")
+    assert s is not None and s.tree is not None
+    # 'fyrir neðan' is a static phrase: a single token
+    assert any(t.txt == "fyrir neðan" for t in s.tokens)
