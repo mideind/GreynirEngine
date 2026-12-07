@@ -419,6 +419,7 @@ HreinYfirsetning →
     | SetningLo
     | SetningSo
     | AtvSetning        # Atvikssetning fremst í aðalsetningu
+    | KlofinSetning     # 'Það var þá sem hún kynntist honum'
     | Spurnarsetning
     | SamsettSetning    # Annaðhvort X eða Y; bæði X og Y; ýmist X eða Y
     | TakkFyrirSetning
@@ -788,6 +789,39 @@ BeygingarliðurÁnUmröðunar →
     BeygingarliðurÁnUmröðunar/tala/pers/kyn
     | SetningAukafall
     | SetningAukafallForgangur
+    | KlofinSetning
+
+# Klofin setning þar sem atviksorð eða forsetningarliður er dreginn fram:
+# 'Það var (einmitt) þá sem hún kynntist honum'
+# 'Það er þess vegna sem ég styð hana'
+# 'Það var hjá fyrirtækinu sem hann lærði iðnina'
+# (Nafnliður á þessum stað er greindur sem sagnfylling með tilvísunarsetningu:
+# 'Það var Jón sem kom')
+KlofinSetning →
+    NlFrumlagÞað 'vera:so'_0_gm_et_p3 KlofinnLiður KlofinTilvísun
+
+KlofinnLiður →
+    KlofinnAtv
+    | KlofinÁhersla? FsMeðFallstjórn
+
+KlofinnAtv →
+    ao? KlofinnAtvOrð
+
+# Atviksorð á þessum stað, á undan 'sem' og heilli setningu, er nær alltaf
+# kjarni klofinnar setningar, ekki sagnfylling ('þannig' sem lýsingarorð)
+# eða upphaf orsakarsetningar ('þar sem')
+$score(+80) KlofinnAtv
+
+KlofinnAtvOrð →
+    "þá:ao" | "þar:ao" | "þannig:ao" | "þarna:ao" | "hér:ao" | "hérna:ao"
+    | "nú:ao" | "núna:ao" | "svona:ao"
+
+# 'Það er einmitt / fyrst / ekki síst vegna þessa sem ...'
+KlofinÁhersla →
+    ao
+
+KlofinTilvísun →
+    Sem BeygingarliðurÁnUmröðunar
 
 BeygingarliðurÁnUmröðunar/tala/pers/kyn →
     Frumlag/pers/tala/kyn AðvörunKomma? BeygingarliðurMegin/tala/pers/kyn
@@ -5901,6 +5935,7 @@ HreinAukasetning →
     | SetningLo
     | SetningSo
     | AtvSetning        # Atvikssetning fremst í aðalsetningu
+    | KlofinSetning     # 'Það var þá sem hún kynntist honum'
     | Spurnarsetning
     | SamsettSetning    # Annaðhvort X eða Y; bæði X og Y; ýmist X eða Y
 

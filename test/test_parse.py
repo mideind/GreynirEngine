@@ -5081,6 +5081,7 @@ def test_adjective_argument_score(r: Greynir) -> None:
     assert f.startswith("S0 S-MAIN IP PP NP pfn_hk_et_ef /NP P fs_ef /P /PP")
     f = flat("Það er þess vegna mikilvægt að byrja vel.")
     assert "sþgf" not in f and "PP NP pfn_hk_et_ef /NP P fs_ef /P /PP" in f
+    assert "S0-X" not in flat("Það er þess vegna sem ég styð hana.")
     assert "NP-PRD eo eo lo_sb_nf_et_kvk /NP-PRD" in flat("Hún er enn þá föst.")
     assert "NP-PRD eo eo no_et_nf_kk /NP-PRD" in flat("Hann er enn þá meðlimur.")
     f = flat("Það er eins gott að fara.")
@@ -5147,6 +5148,35 @@ def test_tha(r: Greynir) -> None:
     # 'þá' as a determiner is still that
     assert "NP fn_et_þf_kvk no_et_þf_kvk" in flat(
         "Hann minnti á þá samþykkt í viðtalinu."
+    )
+    # Clefts with an adverb or a prepositional phrase
+    cleft = "IP NP-SUBJ pfn_hk_nf_et /NP-SUBJ VP so_0_gm_et_p3 /VP "
+    assert cleft + "ADVP ao /ADVP CP-REL C st /C IP NP-SUBJ" in flat(
+        "Það var þá sem hún kynntist honum."
+    )
+    assert cleft + "ADVP ao ao /ADVP CP-REL C st /C IP NP-SUBJ" in flat(
+        "Það er einmitt þá sem stríðið hefst."
+    )
+    for text in (
+        "Það var þannig sem þetta gerðist.",
+        "Það var þar sem hann lærði iðnina.",
+        "Það er hér sem við búum.",
+    ):
+        assert cleft + "ADVP ao /ADVP CP-REL C st /C IP NP-SUBJ" in flat(text), text
+    # ...but 'þar sem' and 'þannig' are not clefts elsewhere
+    assert "CP-ADV-CAUSE C ao st /C IP" in flat("Það er gott þar sem hann býr.")
+    assert "NP-PRD lo_sb_nf_et_hk /NP-PRD CP-THT" in flat(
+        "Það var þannig að hann kom ekki."
+    )
+    assert cleft + "PP NP pfn_hk_et_ef /NP P fs_ef /P /PP CP-REL" in flat(
+        "Það er þess vegna sem ég styð hana."
+    )
+    assert cleft + "PP P fs_þgf /P NP no_et_þgf_hk /NP /PP CP-REL" in flat(
+        "Það var hjá fyrirtækinu sem hann lærði iðnina."
+    )
+    # ...but not where the phrase belongs to a noun phrase
+    assert "NP-PRD no_et_nf_kk PP P fs_þgf /P NP no_et_þgf_hk CP-REL" in flat(
+        "Það var maður í húsinu sem hún þekkti."
     )
 
 

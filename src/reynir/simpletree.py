@@ -132,6 +132,7 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     "Fyrirsögn": "S-HEADING",
     "Staðhæfing": ("S-QUOTE", "IP"),  # "Þetta er svona, segir Páll"
     "Tilvísunarsetning": "CP-REL",
+    "KlofinTilvísun": "CP-REL",
     "KommaTilvísunarsetning": "CP-REL",
     # "AðÞvíErSegir": "CP-REL",
     "Skilyrði": "CP-COND",
@@ -193,6 +194,7 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     "SetningSo": "IP",  # Removed "VP" from here - it creates duplicate IP>VP chains
     "SetningSoÞað": "IP",  # Removed "VP" from here - it creates duplicate IP>VP chains
     "AtvSetning": "IP",
+    "KlofinSetning": "IP",
     "NhLiður": "IP-INF",
     "SetningÞað": "IP-INF",
     # "ÞaðTenging": "IP-INF",
@@ -312,6 +314,8 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     # "LoAtviksliðir": "ADVP",
     "EinnAl": "ADVP",
     "AlTilv": "ADVP",
+    "KlofinnAtv": "ADVP",
+    "KlofinÁhersla": "ADVP",
     "AtviksliðurHliðstæður": "ADVP",
     "UmAo": "ADVP",
     "StrönduðFs": "ADVP",  # (málið sem nefndin fjallaði) um
