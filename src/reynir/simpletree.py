@@ -316,6 +316,7 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     "EinnAl": "ADVP",
     "AlTilv": "ADVP",
     "KlofinnAtv": "ADVP",
+    "Vindátt": "ADVP-DIR",
     "KlofinÁhersla": "ADVP",
     "AtviksliðurHliðstæður": "ADVP",
     "UmAo": "ADVP",

@@ -2009,8 +2009,23 @@ $tag(begin_prep_scope) SagnliðurÁnF # Nýtt undirtré fyrir tengingu sagnar og
 # (Í gær) var [loks] beðið svars
 # Sé andlagið fremst er það frumlag: 'Rigningu er spáð'
 ÞolmyndMeðAndlagi →
-    HjSögnLhÞtSM_et_p3 FsAtv? So_1_sagnb_þgf NlBeintAndlag_þgf AtvFsAuka?
+    HjSögnLhÞtSM_et_p3 FsAtv? So_1_sagnb_þgf Vindátt? NlBeintAndlag_þgf AtvFsAuka?
     | HjSögnLhÞtSM_et_p3 FsAtv? So_1_sagnb_ef NlBeintAndlag_ef AtvFsAuka?
+
+# Vindátt á undan andlaginu: '(er spáð) norðan strekkingi',
+# 'austan 8-13 m/s', 'vestan og suðvestan kalda'.
+# Áttarorðin eru að öðru leyti forsetningar ('norðan heiða') eða atviksorð.
+Vindátt →
+    VindáttOrð
+    | VindáttOrð "og:st" VindáttOrð
+
+# Á undan andlagi í þágufalli er áttarorðið ekki forsetning með eignarfalli
+# ('spáð austan 8-13 m/s', þar sem mælieiningin er eins í öllum föllum)
+$score(+16) Vindátt
+
+VindáttOrð →
+    "norðan:ao" | "sunnan:ao" | "austan:ao" | "vestan:ao"
+    | "norðaustan:ao" | "norðvestan:ao" | "suðaustan:ao" | "suðvestan:ao"
 
 # Forsetningarliður á eftir sögninni er líklegri en andlag
 # ('Ekki er vitað nánar um líðan konunnar')

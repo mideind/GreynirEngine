@@ -5221,14 +5221,30 @@ def test_impersonal_passive_with_object(r: Greynir) -> None:
     # A prepositional phrase after the verb is not read as an object
     f = flat("Ekki er vitað nánar um líðan konunnar.")
     assert "NP-OBJ" not in f and "PP P fs_þf /P NP no_et_þf_kvk" in f
-    # Wind directions before a noun or a measure
-    assert "NP-OBJ eo no_et_þgf_kk /NP-OBJ" in flat("Á morgun er spáð norðan strekkingi.")
-    assert "NP-OBJ eo tala_ft_þgf_kk ao tala_ft_þgf_kk no_ft_þgf_kk /NP-OBJ" in flat(
+    # A wind direction before the object
+    wind = "VP so_1_þgf_sagnb /VP ADVP-DIR ao /ADVP-DIR NP-OBJ "
+    assert wind + "no_et_þgf_kk /NP-OBJ" in flat("Á morgun er spáð norðan strekkingi.")
+    assert wind + "tala_ft_þgf_kk ao tala_ft_þgf_kk no_ft_þgf_kk /NP-OBJ" in flat(
         "Á morgun er spáð norðan 8 til 15 metrum á sekúndu."
     )
-    assert "NP-SUBJ eo no_et_nf_kk /NP-SUBJ" in flat("Norðan strekkingur verður á morgun.")
-    # ...where the same words are still prepositions
-    assert "PP P fs_ef /P NP no_ft_ef_kvk /NP /PP" in flat("Hann býr norðan heiða.")
+    assert wind + "NP-POSS tala p tala mælieining /NP-POSS" in flat(
+        "Á morgun er spáð austan 8-13 m/s."
+    )
+    assert "ADVP-DIR ao st ao /ADVP-DIR NP-OBJ no_et_þgf_kk C st /C no_et_þgf_kk" in flat(
+        "Á morgun er spáð vestan og suðvestan kalda eða strekkingi."
+    )
+    # ...and the same words as prepositions, here and elsewhere
+    assert "NP-OBJ no_et_þgf_kvk PP P fs_ef /P NP no_ft_ef_kk /NP /PP /NP-OBJ" in flat(
+        "Þá er spáð rigningu sunnan jökla."
+    )
+    for text, pp in (
+        ("Hann býr norðan heiða.", "PP P fs_ef /P NP no_ft_ef_kvk /NP /PP"),
+        ("Bærinn er rétt austan Selfoss.", "PP P fs_ef /P NP no_et_ef_kk /NP /PP"),
+        ("Þau búa í löndum sunnan Sahara.", "PP P fs_ef /P NP no_et_ef_kvk /NP /PP"),
+        ("Hann býr vestan við Hellu.", "PP ao P fs_þf /P NP"),
+    ):
+        f = flat(text)
+        assert pp in f and "eo" not in f, text
 
 
 def test_adverb_before_prepositional_phrase(r: Greynir) -> None:

@@ -790,11 +790,6 @@ class BIN_Token(Token):
             "því",
             # "saman",
             "þá",
-            # Wind directions: 'norðan strekkingur', 'austan 8-13 m/s'
-            "norðan",
-            "sunnan",
-            "austan",
-            "vestan",
         ]
     )
 
