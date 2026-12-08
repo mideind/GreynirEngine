@@ -446,13 +446,22 @@ class AdjectivePredicates:
     # dict { adjective lemma : set of (preposition, case) }
     ERROR_PREPOSITIONS: Dict[str, Set[Tuple[str, str]]] = defaultdict(set)
 
+    # dict { adjective lemma : score of the reading of the adjective
+    # where it takes an argument in a case }, from $score(n) pragmas
+    SCORES: Dict[str, int] = dict()
+
     @staticmethod
     def add(
-        adj: str, arg: Iterable[str], prepositions: Iterable[Tuple[str, str]]
+        adj: str,
+        arg: Iterable[str],
+        prepositions: Iterable[Tuple[str, str]],
+        score: Optional[int] = None,
     ) -> None:
         if arg:
             # Add a case that is associated with an adjective
             AdjectivePredicates.ARGUMENTS[adj].update(arg)
+            if score is not None:
+                AdjectivePredicates.SCORES[adj] = score
         if prepositions:
             # Add a (preposition, case) tuple that is associated with an adjective
             AdjectivePredicates.PREPOSITIONS[adj].update(prepositions)
@@ -770,15 +779,14 @@ class Settings:
         # Format: word worse1 worse2... < better
         # If two less-than signs are used, the preference is even stronger (tripled)
         # If three less-than signs are used, the preference is super strong (nine-fold)
-        factor = 9
-        a = s.lower().split("<<<", maxsplit=1)
-        if len(a) != 2:
-            factor = 3
-            a = s.lower().split("<<", maxsplit=1)
-            if len(a) != 2:
-                # Not doubled preference: try a normal one
-                a = s.lower().split("<", maxsplit=1)
-                factor = 1
+        # Four less-than signs are for a reading that is next to never right,
+        # such as the noun 'þá': the better readings get the same bonus as
+        # with three, and the worse ones a penalty that outweighs the
+        # difference between whole sentence structures (see reducer.py)
+        for op, factor in (("<<<<", 125), ("<<<", 9), ("<<", 3), ("<", 1)):
+            a = s.lower().split(op, maxsplit=1)
+            if len(a) == 2:
+                break
         if len(a) != 2:
             raise ConfigError("Ambiguity preference missing less-than sign '<'")
         w = a[0].split()
@@ -884,11 +892,35 @@ class Settings:
 
     @staticmethod
     def _handle_adjective_predicates(s: str) -> None:
+        # A score for the reading of the adjective where it takes an
+        # argument in a case: 'góður þgf $score(-75)'. Used for adjectives
+        # that are much more often attributes of a following noun
+        # ('þetta er gott lið') than heads of a phrase with an argument
+        # ('hann var mér góður'). It is looked for before $error(), whose
+        # arguments are otherwise read to the end of the line.
+        score: Optional[int] = None
+        ix = s.rfind("$score(")  # Must be at the end
+        if ix >= 0:
+            sc = s[ix + 7 :].strip()
+            s = s[:ix].strip()
+            if "$error(" in sc:
+                raise ConfigError("$score() cannot be combined with $error()")
+            if not sc.endswith(")"):
+                raise ConfigError("Invalid score pragma; form should be $score(n)")
+            try:
+                score = int(sc[:-1])
+            except ValueError:
+                raise ConfigError(
+                    "Invalid score ('{0}') for adjective".format(sc[:-1])
+                )
+
         # Process preposition arguments, if any
         error = False
         ix = s.rfind("$error(")  # Must be at the end
         e: List[str] = []
         if ix >= 0:
+            if score is not None:
+                raise ConfigError("$score() cannot be combined with $error()")
             error = True
             # A typical format is
             # $error(error_code, right_phrase, right_parts_of_speech)
@@ -914,7 +946,9 @@ class Settings:
         if error:
             AdjectivePredicates.add_error(adj, a[1:], prepositions, e)
         else:
-            AdjectivePredicates.add(adj, a[1:], prepositions)
+            if score is not None and len(a) < 2:
+                raise ConfigError("$score() requires an argument case")
+            AdjectivePredicates.add(adj, a[1:], prepositions, score)
 
     @staticmethod
     def _handle_noun_predicates(s: str) -> None:

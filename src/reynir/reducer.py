@@ -154,10 +154,33 @@ from .fastparser import (
     ffi,
     ffi_NULL,
 )
-from .settings import Preferences, NounPreferences, NounPredicates
+from .settings import (
+    Preferences,
+    NounPreferences,
+    NounPredicates,
+    AdjectivePredicates,
+)
 from .verbframe import VerbFrame
 from .binparser import BIN_Token, BIN_Terminal
 
+
+# An adjective with a $score(n) pragma in AdjectivePredicates.conf takes
+# its argument before it, if at all ('var mér mikilvægt', hardly 'var
+# mikilvægt mér'). The score applies in full when nothing that can be the
+# argument stands before the adjective, so that a noun after it is read as
+# its head ('er mikilvæg atvinnugrein'). When a possible argument does stand
+# before it, the penalty is at most this. That is enough to read 'því' as an
+# adverb ('það er því mikilvægt að ...') and to leave a dative with the verb
+# that governs it ('þetta reyndist þeim best'), but not enough to take a
+# dative from the adjective when nothing else can have it ('er öllum ljóst').
+# The score also applies in full when the word after the adjective can be a
+# dative, since the terminal is the same for an argument on either side, and
+# that one is the head of the phrase ('það er því gott lið sem mætir').
+_ADJ_ARGUMENT_BEFORE_SCORE = -20
+# Terminal categories of adverbs, and of words that govern a case
+# without being in it
+_ADVERB_CATS = frozenset(("ao", "eo"))
+_NOT_NOMINAL_CATS = frozenset(("fs", "so"))
 
 # Types for data used in the reduction process
 
@@ -239,6 +262,9 @@ _NOUN_PREP_NO_HEAD_PENALTY = -4
 _A_VERB_PENALTY = -24
 _A_VERB_QUESTION_BONUS = 10
 _LENGTH_BONUS_FACTOR = 10  # For length bonus, multiply number of tokens by this factor
+# The largest factor of a preference in Prefs.conf that is applied to the bonus
+# of the better readings (the factor of '<<<')
+_MAX_BONUS_FACTOR = 9
 
 _CASES_SET = BIN_Token.CASES_SET
 
@@ -1093,6 +1119,41 @@ class Reducer:
         # Second pass: score the terminals
         return self._score_options(finals, tokens, w.start, w.end)
 
+    @staticmethod
+    def _argument_before(finals: FinalsDict, i: int, start: int) -> bool:
+        """Return True if the token at index i, an adjective, can have a
+        dative argument before it ('var mér [svo] mikilvægt'): the nearest
+        token before it that is not only an adverb, at most three adverbs
+        away, can be a nominal in the dative in the parse forest"""
+        for j in range(i - 1, max(start, i - 4) - 1, -1):
+            adverb = False
+            for t in finals.get(j, ()):
+                # The category, not the first part of the terminal name:
+                # that is the word itself for a literal terminal
+                # ('frá:fs'_þgf, "ekki:ao")
+                cat = t.category
+                if cat in _ADVERB_CATS:
+                    adverb = True
+                elif cat not in _NOT_NOMINAL_CATS and t.has_variant("þgf"):
+                    return True
+            if not adverb:
+                break
+        return False
+
+    @staticmethod
+    def _argument_after(finals: FinalsDict, i: int, end: int) -> bool:
+        """Return True if the token after the one at index i, an adjective,
+        can be a nominal in the dative in the parse forest, and thus be
+        read as the argument of the adjective ('er gott lið')"""
+        if i + 1 >= end:
+            return False
+        return any(
+            t.category not in _NOT_NOMINAL_CATS
+            and t.category not in _ADVERB_CATS
+            and t.has_variant("þgf")
+            for t in finals.get(i + 1, ())
+        )
+
     def _score_options(
         self, finals: FinalsDict, tokens: TokensDict, start: int, end: int
     ) -> ScoreDict:
@@ -1104,6 +1165,8 @@ class Reducer:
         # the terminal alternatives for each token
         scores: ScoreDict = dict()
         noun_prefs = NounPreferences.DICT
+        adj_scores = AdjectivePredicates.SCORES
+        adj_args = AdjectivePredicates.ARGUMENTS
 
         # Loop through the indices of the tokens spanned by this tree
         for i in range(start, end):
@@ -1144,14 +1207,18 @@ class Reducer:
                         if wt.first in worse:
                             for bt in s:
                                 if wt is not bt and bt.first in better:
+                                    # The strongest preference ('<<<<') only adds
+                                    # to the penalty of the worse reading: a larger
+                                    # bonus would favor the literal terminals among
+                                    # the better readings over the others
+                                    b_factor = min(factor, _MAX_BONUS_FACTOR)
+                                    adj_w = -2 * factor
                                     if bt.is_literal:
                                         # Literal terminal:
                                         # be even more aggressive in promoting it
-                                        adj_w = -2 * factor
-                                        adj_b = +6 * factor
+                                        adj_b = +6 * b_factor
                                     else:
-                                        adj_w = -2 * factor
-                                        adj_b = +4 * factor
+                                        adj_b = +4 * b_factor
                                     adj_worse[wt] = min(adj_worse[wt], adj_w)
                                     adj_better[bt] = max(adj_better[bt], adj_b)
                 for wt, adj in adj_worse.items():
@@ -1227,6 +1294,35 @@ class Reducer:
                         # If this is a composite word, it's less likely
                         # to be an adjective, so give it a penalty
                         sc[t] -= 3
+                    if adj_scores and t.has_any_vbits(BIN_Token.VBIT_SCASES):
+                        # The reading of the adjective where it takes an
+                        # argument in a case ('hann var mér góður'): apply
+                        # the score from a $score(n) pragma in
+                        # AdjectivePredicates.conf, if there is one (see
+                        # _ADJ_ARGUMENT_BEFORE_SCORE). If more than one
+                        # adjective can be meant, apply the most positive
+                        # adjustment.
+                        adj_score: Optional[int] = None
+                        for m in token.meanings:
+                            if m.ordfl != "lo":
+                                continue
+                            lemma = m.stofn.rsplit("-", maxsplit=1)[-1]
+                            if lemma not in adj_args:
+                                # Not an adjective that takes an argument
+                                continue
+                            a_sc = adj_scores.get(lemma)
+                            if a_sc is None:
+                                # An adjective without a score
+                                adj_score = None
+                                break
+                            if adj_score is None or a_sc > adj_score:
+                                adj_score = a_sc
+                        if adj_score is not None:
+                            if self._argument_before(
+                                finals, i, start
+                            ) and not self._argument_after(finals, i, end):
+                                adj_score = max(adj_score, _ADJ_ARGUMENT_BEFORE_SCORE)
+                            sc[t] += adj_score
                     # For adjectives ending with 'andi', we strongly prefer verbs in
                     # present participle (lýsingarháttur nútíðar)
                     if txt.endswith("andi") and any(

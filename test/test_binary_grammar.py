@@ -213,3 +213,92 @@ def test_binary_grammar_is_reproducible(tmp_path) -> None:
     binaries = [path.read_bytes() for path in paths]
     assert binaries[0].startswith(SIGNATURE)
     assert binaries[0] == binaries[1]
+
+
+# Two small grammars that compile to different binaries
+SMALL_GRAMMAR_1 = 'S0 → A B\nA → "a"\nB → "b" | "c"\n'
+SMALL_GRAMMAR_2 = 'S0 → A B C\nA → "a"\nB → "b"\nC → "c" | "d"\n'
+
+
+def compile_small_grammar(text: str, path) -> bytes:
+    """Compile a grammar text to its binary form, in a file of its own"""
+    source = path.with_suffix(".grammar")
+    source.write_text(text, encoding="utf-8")
+    g = Grammar()
+    g.read(str(source), binary_fname=str(path))
+    return path.read_bytes()
+
+
+def test_binary_of_another_grammar_is_replaced(tmp_path) -> None:
+    """A binary grammar file that is newer than the grammar text file, but
+    was compiled from another grammar, must be replaced. This is what an
+    upgrade of the package leaves behind when the installer gives the new
+    grammar text file an older time stamp than the binary of the previous
+    version has, as uv does: the parser core then had other production
+    indices than the grammar (a KeyError in every parse)."""
+    binary_1 = compile_small_grammar(SMALL_GRAMMAR_1, tmp_path / "one.bin")
+    binary_2 = compile_small_grammar(SMALL_GRAMMAR_2, tmp_path / "two.bin")
+    assert binary_1 != binary_2
+    # The binary of the first grammar, with the text of the second one,
+    # which is given a time stamp one hour older than the binary
+    source = tmp_path / "current.grammar"
+    binary = tmp_path / "current.bin"
+    binary.write_bytes(binary_1)
+    source.write_text(SMALL_GRAMMAR_2, encoding="utf-8")
+    ts = os.path.getmtime(binary) - 3600
+    os.utime(source, (ts, ts))
+    assert os.path.getmtime(source) < os.path.getmtime(binary)
+    g = Grammar()
+    g.read(str(source), binary_fname=str(binary))
+    assert binary.read_bytes() == binary_2
+    assert load_grammar(str(binary))
+
+
+def test_current_binary_is_not_rewritten(tmp_path) -> None:
+    """A binary grammar file that is newer than the grammar text file and
+    belongs to it must be left alone: a new time stamp would make every
+    process that uses it load it again"""
+    source = tmp_path / "current.grammar"
+    binary = tmp_path / "current.bin"
+    source.write_text(SMALL_GRAMMAR_1, encoding="utf-8")
+    ts = os.path.getmtime(source) - 3600
+    os.utime(source, (ts, ts))
+    g = Grammar()
+    g.read(str(source), binary_fname=str(binary))
+    content = binary.read_bytes()
+    # Give the binary a time stamp that a rewrite would not give it,
+    # between that of the text file and the present
+    os.utime(binary, (ts + 1800, ts + 1800))
+    before = os.stat(binary)
+    g = Grammar()
+    g.read(str(source), binary_fname=str(binary))
+    after = os.stat(binary)
+    assert binary.read_bytes() == content
+    assert (after.st_mtime, after.st_ino) == (before.st_mtime, before.st_ino)
+
+
+def test_older_binary_is_rewritten(tmp_path) -> None:
+    """A binary grammar file that is older than the grammar text file is
+    written again, also when its content is unchanged, so that its time
+    stamp tells that it is up to date (see
+    Fast_Parser._regeneration_needed())"""
+    source = tmp_path / "current.grammar"
+    binary = tmp_path / "current.bin"
+    content = compile_small_grammar(SMALL_GRAMMAR_1, binary)
+    ts = os.path.getmtime(source) - 3600
+    os.utime(binary, (ts, ts))
+    g = Grammar()
+    g.read(str(source), binary_fname=str(binary))
+    assert binary.read_bytes() == content
+    assert os.path.getmtime(binary) >= os.path.getmtime(source)
+
+
+def test_binary_image_is_the_binary_file() -> None:
+    """The image that a grammar is compared with is the content of the
+    file that it writes: check it for Greynir.grammar itself"""
+    fp = Fast_Parser()
+    try:
+        with open(BIN_FILE, "rb") as f:
+            assert f.read() == fp.grammar._binary_image()
+    finally:
+        fp.cleanup()

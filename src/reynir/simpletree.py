@@ -132,6 +132,7 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     "Fyrirsögn": "S-HEADING",
     "Staðhæfing": ("S-QUOTE", "IP"),  # "Þetta er svona, segir Páll"
     "Tilvísunarsetning": "CP-REL",
+    "KlofinTilvísun": "CP-REL",
     "KommaTilvísunarsetning": "CP-REL",
     # "AðÞvíErSegir": "CP-REL",
     "Skilyrði": "CP-COND",
@@ -193,6 +194,7 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     "SetningSo": "IP",  # Removed "VP" from here - it creates duplicate IP>VP chains
     "SetningSoÞað": "IP",  # Removed "VP" from here - it creates duplicate IP>VP chains
     "AtvSetning": "IP",
+    "KlofinSetning": "IP",
     "NhLiður": "IP-INF",
     "SetningÞað": "IP-INF",
     # "ÞaðTenging": "IP-INF",
@@ -206,6 +208,10 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     "Nl": "NP",
     "NlRunaEða": "NP",
     "SpurnarNafnliður": "NP",
+    # Reciprocal 'hvor við annan': 'hvor' is an NP of its own, beside the PP
+    "GagnkvæmtFornafn": "NP",
+    "GagnkvæmtAnnar": "NP",
+    "NlGagnkvæmtEftirFs": "NP",  # (við) hvorn annan
     "EfLiður": "NP-POSS",
     "EfLiðurForskeyti": "NP-POSS",
     "EfLiðurMagn": "NP-POSS",
@@ -254,6 +260,7 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     # "NhSögn": "VP",
     "NhEinfaldur": "VP",
     "SagnliðurÁnF": "VP",
+    "ÞolmyndMeðAndlagi": "VP",
     "SagnliðurSníkill": "VP",
     "ÖfugurSagnliður": "VP",
     "SagnliðurVh": "VP",
@@ -292,6 +299,8 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     "HjSögnSagnb": "VP-AUX",
     "FsLiður": "PP",
     "FsMeðFallstjórn": "PP",
+    "FsGagnkvæmtBotn": "PP",  # (hvor) við annan
+    "AðvörunGagnkvæmtFs": "PP",  # við hvorn annan
     "FsFyrirEftir": "PP",
     "FsUmAðRæða": "PP",
     "FsVarUmAðRæða": "PP",
@@ -306,6 +315,10 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     # "LoAtviksliðir": "ADVP",
     "EinnAl": "ADVP",
     "AlTilv": "ADVP",
+    "KlofinnAtv": "ADVP",
+    "ÞáAtv": "ADVP",
+    "Vindátt": "ADVP-DIR",
+    "KlofinÁhersla": "ADVP",
     "AtviksliðurHliðstæður": "ADVP",
     "UmAo": "ADVP",
     "StrönduðFs": "ADVP",  # (málið sem nefndin fjallaði) um
@@ -340,6 +353,7 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     "Sem": "C",
     "EnOgEða": "C",
     "Nema": "C",
+    "HvaðÞá": "C",
     "OgSem": "C",
     "AðÞvíEr": "C",
     "AnnaðhvortSt": "C",

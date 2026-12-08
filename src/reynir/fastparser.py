@@ -1032,7 +1032,11 @@ class Fast_Parser(BIN_Parser):
     @classmethod
     def _regeneration_needed(cls) -> bool:
         """Return True if the binary grammar file is missing or older than
-        the grammar text file, i.e. if initialization may write to it"""
+        the grammar text file, i.e. if initialization is expected to write
+        it. This goes by the time stamps only, as it is checked every time
+        a parser is created. A binary file that is newer than the text file
+        but does not belong to it is found when the grammar is read (see
+        Grammar._read_from_generator()), and replaced then."""
         try:
             binary_ts = os.path.getmtime(cls._GRAMMAR_BINARY_FILE)
         except OSError:
@@ -1077,7 +1081,12 @@ class Fast_Parser(BIN_Parser):
                 # file is needed. Even if another process concurrently
                 # decides to regenerate the binary (e.g. if the grammar text
                 # file is modified right now), it will only ever replace it
-                # atomically with another complete version.
+                # atomically with another complete version. The same goes
+                # for this process, in the rare case that the binary turns
+                # out not to belong to the grammar although it is newer (a
+                # leftover from a previous version of the package): it is
+                # then replaced without the lock, by a file that every
+                # process that reads the same grammar would write.
                 self._initialize(verbose, root)
 
     def _initialize(self, verbose: bool, root: Optional[str]) -> None:

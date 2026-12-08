@@ -2384,6 +2384,19 @@ def test_postposed_vegna(r):
     assert s and s.tree
 
 
+def test_vegna_not_adjective(r):
+    """'vegna' before a noun phrase is the preposition, not a form of the
+    adjective 'veginn' agreeing with the noun (Prefs.conf)"""
+    for txt in (
+        "Því er eðlilegt að spyrja hvers vegna þróunin er ekki hraðari.",
+        "Ekki er ljóst hvers vegna lögreglustöðin var skotmark.",
+        "Hann spurði hvers vegna Carrington væri að koma.",
+    ):
+        s = r.parse_single(txt)
+        assert s and s.tree
+        assert [t.category for t in s.terminals if t.text == "vegna"] == ["fs"]
+
+
 def test_pronoun_postposed_adjective(r):
     """A personal pronoun followed by an agreeing adjective phrase
     should form a noun phrase: '(með) hann fremstan (í fararbroddi)'"""
@@ -2888,6 +2901,7 @@ if __name__ == "__main__":
     test_sem_role_relative_clause(g)
     test_oblique_subject_infinitive(g)
     test_postposed_vegna(g)
+    test_vegna_not_adjective(g)
     test_pronoun_postposed_adjective(g)
     test_designation_numeral(g)
     test_skommu_eftir_ad(g)
@@ -3357,6 +3371,146 @@ def test_reflexive_agreement(r):
         "S0 S-MAIN IP NP-SUBJ pfn_kvk_et_nf /NP-SUBJ VP VP so_0_et_p3 /VP "
         "PP P fs_þf /P NP fn_et_þf_kvk abfn_þf_et_kvk /NP /PP /VP /IP /S-MAIN p /S0"
     )
+
+
+def test_reciprocal(r):
+    """The reciprocal 'hvor/hver ... annar': 'hvor' agrees with the subject,
+    'annar' has the case that the verb or the preposition governs, and a
+    preposition stands between them"""
+
+    def nonterminals(node, names):
+        if node is None:
+            return names
+        if node.nonterminal is not None and not node.is_interior:
+            names.add(node.nonterminal.name.split("_")[0])
+        for ch in node.enum_child_nodes():
+            nonterminals(ch, names)
+        return names
+
+    # Object of the verb: 'hvor' in the nominative, 'annar' in the case
+    # of the object; both in one noun phrase
+    for sent, obj in (
+        ("Jón og Gunnar hjálpuðu hvor öðrum með verkefnið.", "fn_nf_et_kk fn_þgf_et_kk"),
+        ("Anna og Sigga sakna hvor annarrar.", "fn_nf_et_kvk fn_ef_et_kvk"),
+        ("Vinirnir tveir treysta hvor öðrum.", "fn_nf_et_kk fn_þgf_et_kk"),
+        # 'hver' is not the noun (a hot spring)
+        ("Þeir hjálpuðu hver öðrum.", "fn_nf_et_kk fn_þgf_et_kk"),
+        # 'hvort' is not the conjunction
+        ("Þau elska hvort annað.", "fn_nf_et_hk fn_þf_et_hk"),
+        ("Þær elska hvor aðra.", "fn_nf_et_kvk fn_þf_et_kvk"),
+        # Plural, of groups
+        ("Hóparnir hjálpuðu hvorir öðrum.", "fn_nf_ft_kk fn_þgf_ft_kk"),
+        ("Þau hafa alltaf hjálpað hvort öðru.", "fn_nf_et_hk fn_þgf_et_hk"),
+        ("Þau ætla að hjálpa hvort öðru.", "fn_nf_et_hk fn_þgf_et_hk"),
+    ):
+        s = r.parse_single(sent)
+        assert s and s.tree, sent
+        assert f"NP-OBJ {obj} /NP-OBJ" in s.tree.flat, (sent, s.tree.flat)
+    # Indirect object and possessive
+    s = r.parse_single("Gestir sýndu hver öðrum virðingu.")
+    assert s and s.tree
+    assert "NP-IOBJ fn_nf_et_kk fn_þgf_et_kk /NP-IOBJ NP-OBJ" in s.tree.flat
+    s = r.parse_single("Þeir lásu bækur hvor annars.")
+    assert s and s.tree
+    assert "NP-POSS fn_nf_et_kk fn_ef_et_kk /NP-POSS" in s.tree.flat
+    # With a preposition between them: 'hvor' is a noun phrase of its own,
+    # beside the prepositional phrase
+    for sent, pp in (
+        (
+            "Tvíburarnir töluðu hvor við annan allt kvöldið.",
+            "NP fn_nf_et_kk /NP PP P fs_þf /P NP fn_þf_et_kk /NP /PP",
+        ),
+        (
+            "Systurnar tvær horfðu hvor á aðra og hlógu.",
+            "NP fn_nf_et_kvk /NP PP P fs_þf /P NP fn_þf_et_kvk /NP /PP",
+        ),
+        (
+            "Liðin kepptu hvort á móti öðru.",
+            "NP fn_nf_et_hk /NP PP ao P fs_þgf /P NP fn_þgf_et_hk /NP /PP",
+        ),
+        (
+            "Þeir lágu hver um annan þveran.",
+            "NP fn_nf_et_kk /NP PP P fs_þf /P NP fn_þf_et_kk lo_þf_et_kk /NP /PP",
+        ),
+        # 'hvor' agreeing with an object, or with a subject in the dative
+        (
+            "Ég kynnti mennina hvorn fyrir öðrum.",
+            "NP fn_þf_et_kk /NP PP P fs_þgf /P NP fn_þgf_et_kk /NP /PP",
+        ),
+        (
+            "Þeim líkar vel hvorum við annan.",
+            "NP fn_þgf_et_kk /NP PP P fs_þf /P NP fn_þf_et_kk /NP /PP",
+        ),
+    ):
+        s = r.parse_single(sent)
+        assert s and s.tree, sent
+        assert pp in s.tree.flat, (sent, s.tree.flat)
+        assert "FsGagnkvæmt" in nonterminals(s.deep_tree, set()), sent
+    # The common non-standard forms parse as reciprocals too, with error
+    # nonterminals that GreynirCorrect annotates: 'hvor' in the case of
+    # 'annar', and the preposition in front
+    for sent, nt in (
+        ("Jón og Gunnar hjálpuðu hvorum öðrum með verkefnið.", "AðvörunGagnkvæmt"),
+        ("Anna og Sigga sakna hvorrar annarrar.", "AðvörunGagnkvæmt"),
+        ("Þeir þekkja hvorn annan vel.", "AðvörunGagnkvæmt"),
+        ("Tvíburarnir töluðu við hvorn annan allt kvöldið.", "AðvörunGagnkvæmtFs"),
+        ("Systurnar tvær horfðu á hvora aðra og hlógu.", "AðvörunGagnkvæmtFs"),
+        ("Þau töluðu við hvort annað.", "AðvörunGagnkvæmtFs"),
+        ("Þeir kepptu á móti hvor öðrum.", "AðvörunGagnkvæmtFs"),
+    ):
+        s = r.parse_single(sent)
+        assert s and s.tree, sent
+        assert nt in nonterminals(s.deep_tree, set()), (sent, s.tree.flat)
+    s = r.parse_single("Tvíburarnir töluðu við hvorn annan allt kvöldið.")
+    assert s and s.tree
+    assert "PP P fs_þf /P NP fn_et_kk fn_þf_et_kk /NP /PP" in s.tree.flat
+    # A verb particle is not taken for a preposition
+    s = r.parse_single("Menn eru tilbúnir að bakka upp hvern annan.")
+    assert s and s.tree
+    assert "ao NP-OBJ fn_þf_et_kk fn_þf_et_kk /NP-OBJ" in s.tree.flat, s.tree.flat
+    # Not reciprocals: 'annar hvor' in the opposite order, questions
+    for sent, flat in (
+        ("Annar hvor þeirra kom.", "NP-SUBJ fn_et_nf_kk fn_et_nf_kk NP-POSS"),
+        ("Hann kemur annan hvern dag.", "NP-OBJ fn_et_þf_kk fn_et_þf_kk no_et_þf_kk"),
+        ("Hvor ykkar kom?", "S-QUE NP fn_et_nf_kk NP pfn_ft_ef /NP /NP"),
+        ("Ég veit ekki hvor kom.", "CP-QUE-OBJ"),
+        # 'hver annar' is 'who else', 'what else' at the start of a question
+        ("Hver annar gæti gert þetta?", "S-QUE NP fn_et_nf_kk fn_et_nf_kk /NP IP"),
+        ("Hvað annað gat hann gert?", "S-QUE NP fn_et_nf_hk fn_et_nf_hk /NP IP"),
+        ("Hverjum öðrum sagðir þú frá?", "S-QUE NP fn_et_þgf_kk fn_et_þgf_kk /NP"),
+        ("Við hverju öðru var að búast?", "S-QUE PP P fs_þgf /P NP fn_et_þgf_hk"),
+        ("Við hvern annan talaðir þú?", "S-QUE PP P fs_þf /P NP fn_et_þf_kk"),
+        ("Um hvað annað ættum við að tala?", "S-QUE PP P fs_þf /P NP fn_et_þf_hk"),
+        (
+            "Hann spurði hvern annan hún hefði hitt.",
+            "CP-QUE-OBJ NP fn_et_þf_kk fn_et_þf_kk /NP IP",
+        ),
+    ):
+        s = r.parse_single(sent)
+        assert s and s.tree, sent
+        assert flat in s.tree.flat, (sent, s.tree.flat)
+        assert not {
+            "NlGagnkvæmt",
+            "FsGagnkvæmt",
+            "AðvörunGagnkvæmt",
+            "AðvörunGagnkvæmtFs",
+        } & nonterminals(s.deep_tree, set()), sent
+    # Before an adjective, the reciprocal is its argument, not an object
+    # of the verb
+    for sent, flat in (
+        (
+            "Myndirnar eru hver annarri fallegri.",
+            "VP-AUX so_ft_p3 /VP-AUX NP-PRD fn_nf_et_kvk fn_þgf_et_kvk lo_mst_nf_ft_kvk",
+        ),
+        (
+            "Þeir eru hvor öðrum líkir.",
+            "NP-PRD NP-ADP fn_nf_et_kk fn_þgf_et_kk /NP-ADP lo_sb_nf_sþgf_ft_kk /NP-PRD",
+        ),
+    ):
+        s = r.parse_single(sent)
+        assert s and s.tree, sent
+        assert flat in s.tree.flat, (sent, s.tree.flat)
+        assert "NlGagnkvæmt" in nonterminals(s.deep_tree, set()), sent
 
 
 def test_noun_phrase_and_question_clause_after_um(r):
@@ -4897,3 +5051,366 @@ def test_simplifier_navigation(r: Greynir) -> None:
         general.go(s.deep_tree)
         assert fast.result == general.result
         assert fast.tree.flat == s.tree.flat
+
+
+def test_adjective_argument_score(r: Greynir) -> None:
+    """Adjectives that take a dative argument, and those of them that have
+    a $score() in AdjectivePredicates.conf because they are much more
+    often attributes of the noun that follows"""
+    from reynir.settings import AdjectivePredicates
+
+    assert "þgf" in AdjectivePredicates.ARGUMENTS["vanur"]
+    assert "vanur" not in AdjectivePredicates.SCORES
+    assert AdjectivePredicates.SCORES["góður"] < 0
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None
+        return s.tree.flat
+
+    # The dative is the argument of the adjective
+    for text in (
+        "Hann er vanur þessu.",
+        "Landið er nátengt Evrópusambandinu.",
+        "Hún er háð því.",
+        "Hann er því samþykkur.",
+        "Hann er sammála ráðherra.",
+        # Adjectives with a score, with the argument before them...
+        "Þetta er Íslandi mikilvægt.",
+        "Hún var mér alltaf góð.",
+        "Þetta er öllum ljóst.",
+        # ...or with an unambiguous dative after them
+        "Vísindin eru mikilvæg öllu samfélaginu.",
+    ):
+        f = flat(text)
+        assert "sþgf" in f and "NP-ADP" in f, text
+    # The noun is not a dative argument of the adjective before it,
+    # although it has the same form in the dative...
+    for text in (
+        "Þetta er gott lið.",
+        "Ferðaþjónusta er mikilvæg atvinnugrein.",
+        "Þetta eru erfið verkefni.",
+    ):
+        f = flat(text)
+        assert "sþgf" not in f and "NP-PRD lo_nf" in f, text
+    # ...and 'því' is an adverb here
+    for text in (
+        "Það er því mikilvægt að byrja vel.",
+        "Það er því ljóst að þetta gengur ekki.",
+    ):
+        f = flat(text)
+        assert "sþgf" not in f and "NP-PRD eo lo_sb_nf" in f, text
+    # 'voða' before a form of 'góður' is an adverb, not a form of the noun
+    # 'voði' in the dative (an entry in [ambiguous_phrases])
+    f = flat("Þetta er voða gott útivistarsvæði.")
+    assert "sþgf" not in f and "NP-PRD eo lo_nf_et_hk no_et_nf_hk" in f
+    assert "PP P fs_þgf /P NP no_et_þgf_kk /NP /PP" in flat("Þau voru í voða.")
+    # Other entries in Phrases.conf that keep a fixed phrase from being
+    # read as the argument of an adjective, or as a noun phrase
+    f = flat("Hún var á leið heim.")
+    assert "sþgf" not in f and "PP P fs_þgf /P NP no_et_þgf_kvk /NP /PP" in f
+    f = flat("Þess vegna er komin krafa um breytingar.")
+    assert f.startswith("S0 S-MAIN IP PP NP pfn_hk_et_ef /NP P fs_ef /P /PP")
+    f = flat("Það er þess vegna mikilvægt að byrja vel.")
+    assert "sþgf" not in f and "PP NP pfn_hk_et_ef /NP P fs_ef /P /PP" in f
+    assert "S0-X" not in flat("Það er þess vegna sem ég styð hana.")
+    # The score applies in full where the noun after the adjective could be
+    # its argument: the noun is the head, also with a dative before
+    f = flat("Hún er því góð fyrirmynd annarra.")
+    assert "NP-PRD eo lo_nf_et_kvk no_et_nf_kvk NP-POSS" in f and "sþgf" not in f
+    assert "NP-PRD eo eo lo_sb_nf_sþgf_et_kk NP-ADP no_et_þgf_hk /NP-ADP" in flat(
+        "Brasilíumaðurinn er því afar mikilvægur liðinu."
+    )
+    # 'þá' after 'enn' is the adverb ('ennþá')...
+    assert "NP-PRD eo eo lo_sb_nf_et_kvk /NP-PRD" in flat("Hún er enn þá föst.")
+    assert "NP-PRD eo eo no_et_nf_kk /NP-PRD" in flat("Hann er enn þá meðlimur.")
+    assert "NP-OBJ eo eo lo_þf_et_kvk no_et_þf_kvk" in flat(
+        "Þeir leggja enn þá meiri áherslu á vörnina."
+    )
+    # ...but not before a relative clause, or in 'enn þá tíð'
+    assert "fn_ft_þf_kk CP-REL C stt /C IP" in flat(
+        "Hún styður enn þá sem minna mega sín."
+    )
+    assert "NP-OBJ eo fn_ft_þf_kk CP-REL" in flat(
+        "Við þekkjum enn þá sem stóðu að þessu."
+    )
+    assert "NP-OBJ eo fn_et_þf_kvk no_et_þf_kvk /NP-OBJ" in flat(
+        "Ég man enn þá tíð þegar allt var lokað."
+    )
+    f = flat("Það er eins gott að fara.")
+    assert "sþgf" not in f and "NP-PRD eo lo_sb_nf_et_hk /NP-PRD" in f
+    f = flat("Hann er því búinn að bæta metið.")
+    assert "sþgf" not in f and "NP-PRD eo lo_sb_nf_et_kk /NP-PRD" in f
+    # 'hún' is the pronoun, not the noun 'húnn' as the argument of 'búinn'
+    # (a preference in Prefs.conf)
+    f = flat("Þá er hún búin að finna sér mann.")
+    assert "sþgf" not in f and "NP-SUBJ pfn_kvk_et_nf /NP-SUBJ" in f
+    # ...but in 'við því búinn að', 'því' is the pronoun and 'við' the preposition
+    for text in (
+        "Hann er við því búinn að þurfa að fara með skömmum fyrirvara.",
+        "Bændur voru samt við því búnir að þurfa að taka féð niður.",
+    ):
+        f = flat(text)
+        assert "sþgf" not in f
+        # 'búinn' is the adjective, after the prepositional phrase
+        assert "PP P fs_þgf /P NP pfn_hk_et_þgf /NP /PP NP-PRD lo_sb_" in f
+    # ...and after a verb in the first person plural, 'við' is the subject
+    for text in (
+        "Nú erum við því búin að ákveða þetta.",
+        "Á morgun verðum við því búin að klára þetta.",
+    ):
+        f = flat(text)
+        assert (
+            "VP so_0_ft_p1 /VP NP-SUBJ pfn_ft_nf /NP-SUBJ NP-PRD eo lo_sb_ft_nf_hk"
+            in f
+        )
+    # ...unless the subject is before the verb: then the 'við' after the
+    # verb is the preposition
+    for text in (
+        "Við erum við því búin að þetta verði erfitt.",
+        "Þau sögðu að við værum við því búin að tapa.",
+        "Við verðum við því búin að þetta verði erfitt.",
+    ):
+        f = flat(text)
+        assert "sþgf" not in f and "NP-SUBJ pfn_ft_nf /NP-SUBJ VP VP so_" in f
+        assert "PP P fs_þgf /P NP pfn_hk_et_þgf /NP /PP NP-PRD lo_sb_" in f
+    # ...or the clause is a relative clause without its subject
+    f = flat("Við sem erum við því búin að fara út bíðum hér.")
+    assert "sþgf" not in f
+    assert "PP P fs_þgf /P NP pfn_hk_et_þgf /NP /PP NP-PRD lo_sb_ft_nf_hk" in f
+    # 'þá' is not the noun 'þá' (a preference with '<<<<' in Prefs.conf)
+    for text in (
+        "Þá var komin ró á hlutina.",
+        "Þá var einnig tilkynnt um slagsmál í miðborginni.",
+        "Þá er líka rétt að hafa þetta í huga.",
+    ):
+        assert flat(text).startswith("S0 S-MAIN IP ADVP ao /ADVP VP")
+
+
+def test_tha(r: Greynir) -> None:
+    """The adverb 'þá' in positions where the sentence had no parse
+    unless 'þá' was read as the noun 'þá'"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None
+        return s.tree.flat
+
+    def no_noun(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None
+        assert s.terminals is not None
+        cats = [t.category for t in s.terminals if t.text.lower() == "þá"]
+        assert cats and "no" not in cats
+        return s.tree.flat
+
+    # After the verb and its subject, and before a predicate or an object:
+    # an adverb of the clause, not a part of the phrase after it
+    adv = "ADVP ao /ADVP "
+    assert "NP-SUBJ no_ft_nf_kk /NP-SUBJ " + adv + "NP-PRD no_ft_nf_kk /NP-PRD" in (
+        no_noun("Eru læknar þá sjúkdómafræðingar?")
+    )
+    assert adv + "NP-PRD no_et_nf_hk /NP-PRD" in no_noun("Árið 2021 var hann þá barn.")
+    assert adv + "NP-OBJ no_et_þf_hk /NP-OBJ" in no_noun(
+        "Þar notaði blaðamaður þá tækifærið."
+    )
+    # After the verb and before its subject
+    for text, subj in (
+        ("Var þá flokkurinn í skjölunum?", "no_et_nf_kk"),
+        ("Er þá kostnaður við Loftbrúna innifalinn.", "no_et_nf_kk"),
+        ("Voru þá um 70 hælisleitendur í húsinu.", "ao tala_ft_nf_kk no_ft_nf_kk"),
+        ("Geta þá íbúar kynnt sér málið.", "no_ft_nf_kk"),
+        ("Höfðu þá tröllin hrellt gesti.", "no_ft_nf_hk"),
+        ("Hver var þarna, spurði þá Valur.", "person_nf_kk"),
+    ):
+        assert adv + "NP-SUBJ " + subj in no_noun(text), text
+    # Between 'vera' and an adjective: not one of the adverbs of the adjective
+    assert "/VP-AUX " + adv + "NP-PRD lo_sb_nf_et_kk /NP-PRD" in no_noun(
+        "Hann var þá ungur."
+    )
+    assert "/VP-AUX " + adv + "NP-PRD eo eo lo_sb_nf_et_kk /NP-PRD PP P fs_þf" in (
+        no_noun("Ég var þá ekki nógu meðvitaður um þetta.")
+    )
+    assert "/VP-AUX " + adv + "NP-PRD eo lo_sb_nf_et_hk /NP-PRD" in no_noun(
+        "Það er þá einkar persónulegt."
+    )
+    # In a list of noun phrases: 'og þá (einkum) ...'
+    assert "C st /C " + adv + "eo person_þf_kk person_þf_kk /NP-OBJ" in no_noun(
+        "Hann gagnrýndi ráðamenn, og þá einkum Boris Johnson."
+    )
+    # 'þá' is the pronoun where it is one
+    assert "NP-OBJ fn_ft_þf_kk no_ft_þf_kk /NP-OBJ" in flat("Í gær sá hann þá mennina.")
+    # After a comparison phrase at the start of the sentence
+    assert "/CP-ADV-CMP ao VP VP so_0_et_p1 /VP NP-SUBJ" in no_noun(
+        "Sem varnarmaður þá er ég á því máli."
+    )
+    no_noun("Líkt og toppliðið þá hefur liðið ekki tapað leik.")
+    # 'þess þá heldur' is a phrase
+    assert flat("Þess þá heldur er ég þakklát.").startswith(
+        "S0 S-MAIN IP ADVP ao ao ao /ADVP"
+    )
+    # 'þá' as a determiner is still that
+    assert "NP fn_et_þf_kvk no_et_þf_kvk" in flat(
+        "Hann minnti á þá samþykkt í viðtalinu."
+    )
+    # Clefts with an adverb or a prepositional phrase
+    cleft = "IP NP-SUBJ pfn_hk_nf_et /NP-SUBJ VP so_0_gm_et_p3 /VP "
+    assert cleft + "ADVP ao /ADVP CP-REL C st /C IP NP-SUBJ" in flat(
+        "Það var þá sem hún kynntist honum."
+    )
+    assert cleft + "ADVP ao ao /ADVP CP-REL C st /C IP NP-SUBJ" in flat(
+        "Það er einmitt þá sem stríðið hefst."
+    )
+    for text in (
+        "Það var þannig sem þetta gerðist.",
+        "Það var þar sem hann lærði iðnina.",
+        "Það er hér sem við búum.",
+    ):
+        assert cleft + "ADVP ao /ADVP CP-REL C st /C IP NP-SUBJ" in flat(text), text
+    # ...but 'þar sem' and 'þannig' are not clefts elsewhere
+    assert "CP-ADV-CAUSE C ao st /C IP" in flat("Það er gott þar sem hann býr.")
+    assert "NP-PRD lo_sb_nf_et_hk /NP-PRD CP-THT" in flat(
+        "Það var þannig að hann kom ekki."
+    )
+    assert cleft + "PP NP pfn_hk_et_ef /NP P fs_ef /P /PP CP-REL" in flat(
+        "Það er þess vegna sem ég styð hana."
+    )
+    assert cleft + "PP P fs_þgf /P NP no_et_þgf_hk /NP /PP CP-REL" in flat(
+        "Það var hjá fyrirtækinu sem hann lærði iðnina."
+    )
+    # ...but not where the phrase belongs to a noun phrase
+    assert "NP-PRD no_et_nf_kk PP P fs_þgf /P NP no_et_þgf_hk CP-REL" in flat(
+        "Það var maður í húsinu sem hún þekkti."
+    )
+
+
+def test_phrase_after_partial_match(r: Greynir) -> None:
+    """A phrase that starts inside a failed partial match of another
+    phrase is found ('er við' starts 'vera* við hlið' in Phrases.conf)"""
+    s = r.parse_single("Hann er hér fyrir neðan.")
+    assert s is not None and s.tree is not None
+    # 'fyrir neðan' is a static phrase: a single token
+    assert any(t.txt == "fyrir neðan" for t in s.tokens)
+    s = r.parse_single("Liðið er við því búið að missa leikmenn.")
+    assert s is not None and s.tree is not None
+    assert "PP P fs_þgf /P NP pfn_hk_et_þgf /NP /PP" in s.tree.flat
+
+
+def test_impersonal_passive_with_object(r: Greynir) -> None:
+    """Impersonal passive where an object in the dative or genitive follows
+    the verb, and an adverbial or an expletive is first in the sentence"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None
+        return s.tree.flat
+
+    passive = "VP VP-AUX so_et_p3 /VP-AUX VP so_1_þgf_sagnb /VP NP-OBJ "
+    for text in (
+        "Á morgun er spáð rigningu.",
+        "Þá er spáð rigningu.",
+        "Samkvæmt kortinu er spáð rigningu.",
+        "Í dag var mótmælt hækkunum.",
+        "Veðurstofan segir að á morgun sé spáð rigningu.",
+    ):
+        assert passive + "no_" in flat(text), text
+    assert "NP-ES pfn_hk_nf_et /NP-ES " + passive in flat("Það var spáð rigningu.")
+    f = flat("Í dag var hent rusli.")
+    assert passive + "no_et_þgf_kk /NP-OBJ" in f and "NP-SUBJ" not in f
+    assert "VP so_1_ef_sagnb /VP NP-OBJ no_et_ef_hk /NP-OBJ" in flat(
+        "Í gær var beðið svars."
+    )
+    # A noun phrase before the verb is the subject, as before
+    assert "NP-SUBJ no_et_þgf_kvk /NP-SUBJ" in flat("Rigningu er spáð á morgun.")
+    # A prepositional phrase after the verb is not read as an object
+    f = flat("Ekki er vitað nánar um líðan konunnar.")
+    assert "NP-OBJ" not in f and "PP P fs_þf /P NP no_et_þf_kvk" in f
+    # A wind direction before the object
+    wind = "VP so_1_þgf_sagnb /VP ADVP-DIR ao /ADVP-DIR NP-OBJ "
+    assert wind + "no_et_þgf_kk /NP-OBJ" in flat("Á morgun er spáð norðan strekkingi.")
+    assert wind + "tala_ft_þgf_kk ao tala_ft_þgf_kk no_ft_þgf_kk /NP-OBJ" in flat(
+        "Á morgun er spáð norðan 8 til 15 metrum á sekúndu."
+    )
+    assert wind + "NP-POSS tala p tala mælieining /NP-POSS" in flat(
+        "Á morgun er spáð austan 8-13 m/s."
+    )
+    assert "ADVP-DIR ao st ao /ADVP-DIR NP-OBJ no_et_þgf_kk C st /C no_et_þgf_kk" in flat(
+        "Á morgun er spáð vestan og suðvestan kalda eða strekkingi."
+    )
+    # ...and the same words as prepositions, here and elsewhere
+    assert "NP-OBJ no_et_þgf_kvk PP P fs_ef /P NP no_ft_ef_kk /NP /PP /NP-OBJ" in flat(
+        "Þá er spáð rigningu sunnan jökla."
+    )
+    for text, pp in (
+        ("Hann býr norðan heiða.", "PP P fs_ef /P NP no_ft_ef_kvk /NP /PP"),
+        ("Bærinn er rétt austan Selfoss.", "PP P fs_ef /P NP no_et_ef_kk /NP /PP"),
+        ("Þau búa í löndum sunnan Sahara.", "PP P fs_ef /P NP no_et_ef_kvk /NP /PP"),
+        ("Hann býr vestan við Hellu.", "PP ao P fs_þf /P NP"),
+    ):
+        f = flat(text)
+        assert pp in f and "eo" not in f, text
+
+
+def test_adverb_before_prepositional_phrase(r: Greynir) -> None:
+    """An adverb and a prepositional phrase between a verb and its complement"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None
+        return s.tree.flat
+
+    mid = "/VP ADVP ao /ADVP PP P fs_þgf /P NP no_et_þgf_kvk /NP /PP NP-PRD "
+    assert mid + "no_ft_nf_kk /NP-PRD" in flat("Þeir voru þá í raun Þjóðverjar.")
+    assert mid + "no_ft_nf_kk /NP-PRD" in flat("Þeir voru nú í raun Þjóðverjar.")
+    assert mid + "no_et_nf_kk /NP-PRD" in flat("Hann er líka í raun forstjóri.")
+    assert mid + "no_et_nf_kk /NP-PRD" in flat("Hann er ekki í raun forstjóri.")
+    assert (
+        "VP so_1_þf_et_p3 /VP ADVP ao /ADVP PP P fs_þgf /P NP no_et_þgf_kk /NP /PP "
+        "NP-OBJ no_et_þf_kk /NP-OBJ" in flat("Hún borðaði líka í flýti matinn.")
+    )
+
+
+def test_hvad_tha(r: Greynir) -> None:
+    """'hvað þá' ('let alone') at the end of a clause"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None
+        return s.tree.flat
+
+    assert "CP-ADV-CMP C p fn ao /C NP lo_nf_ft_kk no_ft_nf_kk /NP /CP-ADV-CMP" in flat(
+        "Vika er langur tími í pólitík, hvað þá margir mánuðir."
+    )
+    assert "CP-ADV-CMP C p fn ao /C NP no_et_nf_hk /NP /CP-ADV-CMP" in flat(
+        "Hann á ekki bíl, hvað þá hús."
+    )
+    assert "CP-ADV-CMP C p fn ao /C PP P fs_þgf /P NP no_et_þgf_hk" in flat(
+        "Það er erfitt að stofna fyrirtæki, hvað þá í landi sem maður er ekki frá."
+    )
+    assert "CP-ADV-CMP C p fn ao /C CP-ADV-TEMP C st /C IP" in flat(
+        "Þetta er ekkert smáræði, hvað þá þegar kjörsóknin er lítil."
+    )
+    # 'hvað' is still a question word before 'þá'
+    assert "CP-QUE-OBJ NP fn_et_nf_hk /NP IP ADVP ao /ADVP" in flat(
+        "Hann spurði hvað þá yrði eftir."
+    )
+
+
+
+def test_adjective_predicates_pragmas() -> None:
+    """$score() and $error() cannot be combined in AdjectivePredicates.conf,
+    in either order"""
+    from reynir.basics import ConfigError
+    from reynir.settings import AdjectivePredicates, Settings
+
+    for line in (
+        "prófaður þgf $error(X) $score(-5)",
+        "prófaður þgf $score(-5) $error(X)",
+        "prófaður þgf $score(mínus)",
+        "prófaður $score(-5)",
+    ):
+        with pytest.raises(ConfigError):
+            Settings._handle_adjective_predicates(line)
+    assert "prófaður" not in AdjectivePredicates.ARGUMENTS
+    assert "prófaður" not in AdjectivePredicates.SCORES
+    assert "prófaður" not in AdjectivePredicates.ERROR_PREPOSITIONS

@@ -419,6 +419,7 @@ HreinYfirsetning →
     | SetningLo
     | SetningSo
     | AtvSetning        # Atvikssetning fremst í aðalsetningu
+    | KlofinSetning     # 'Það var þá sem hún kynntist honum'
     | Spurnarsetning
     | SamsettSetning    # Annaðhvort X eða Y; bæði X og Y; ýmist X eða Y
     | TakkFyrirSetning
@@ -732,6 +733,7 @@ $score(-6) SpurnarBotnÁnFrumlags
 
 SpurnarNafnliður/tala/fall/kyn →
     'hver:fn'/tala/fall/kyn AfLiður/kyn?         # hvern [af mönnunum] ertu að tala um?
+    | SpurnHverAnnar/tala/fall/kyn               # hver annar, (við) hvern annan, hvað annað
     | 'hver:fn'_et/fall/kyn Nl_ef_ft/kyn         # hvern mannanna, hvert barnanna
     | 'hvor:fn'/tala/fall/kyn AfLiður/kyn?       # hvorn [af mönnunum] ertu að tala um?
     | 'hvor:fn'_et/fall/kyn Nl_ef_ft/kyn         # hvorn mannanna
@@ -753,6 +755,17 @@ $score(-12) HvernigNl/tala/fall/kyn
 
 SpurnarForsetningarliður →
     fs/fall SpurnarNafnliður/tala/fall/kyn
+
+# 'Hver annar (gæti gert þetta)?', '(Við) hvern annan (talaðir þú)?',
+# 'Hvað annað (gat hann gert)?', '(Ég veit ekki) hverjum öðrum (hann sagði frá)'.
+# Fornöfnin standa saman í falli, tölu og kyni, fremst í spurnarsetningu, en
+# gagnkvæma fornafnið ('hjálpuðu hvor öðrum', og villan 'töluðu við hvern annan')
+# stendur ekki þar. Einkunnin er lægri en einkunn AðvörunGagnkvæmt (+20), svo að
+# 'töluðu við hvern annan' sé ekki lesið sem spurnarliður án setningar á eftir.
+SpurnHverAnnar/tala/fall/kyn →
+    'hver:fn'/tala/fall/kyn 'annar:fn'/tala/fall/kyn
+
+$score(+8) SpurnHverAnnar/tala/fall/kyn
 
 SpurnarAtviksorð →
     SpurnarAtviksorðÁnHvert
@@ -788,6 +801,39 @@ BeygingarliðurÁnUmröðunar →
     BeygingarliðurÁnUmröðunar/tala/pers/kyn
     | SetningAukafall
     | SetningAukafallForgangur
+    | KlofinSetning
+
+# Klofin setning þar sem atviksorð eða forsetningarliður er dreginn fram:
+# 'Það var (einmitt) þá sem hún kynntist honum'
+# 'Það er þess vegna sem ég styð hana'
+# 'Það var hjá fyrirtækinu sem hann lærði iðnina'
+# (Nafnliður á þessum stað er greindur sem sagnfylling með tilvísunarsetningu:
+# 'Það var Jón sem kom')
+KlofinSetning →
+    NlFrumlagÞað 'vera:so'_0_gm_et_p3 KlofinnLiður KlofinTilvísun
+
+KlofinnLiður →
+    KlofinnAtv
+    | KlofinÁhersla? FsMeðFallstjórn
+
+KlofinnAtv →
+    ao? KlofinnAtvOrð
+
+# Atviksorð á þessum stað, á undan 'sem' og heilli setningu, er nær alltaf
+# kjarni klofinnar setningar, ekki sagnfylling ('þannig' sem lýsingarorð)
+# eða upphaf orsakarsetningar ('þar sem')
+$score(+80) KlofinnAtv
+
+KlofinnAtvOrð →
+    "þá:ao" | "þar:ao" | "þannig:ao" | "þarna:ao" | "hér:ao" | "hérna:ao"
+    | "nú:ao" | "núna:ao" | "svona:ao"
+
+# 'Það er einmitt / fyrst / ekki síst vegna þessa sem ...'
+KlofinÁhersla →
+    ao
+
+KlofinTilvísun →
+    Sem BeygingarliðurÁnUmröðunar
 
 BeygingarliðurÁnUmröðunar/tala/pers/kyn →
     Frumlag/pers/tala/kyn AðvörunKomma? BeygingarliðurMegin/tala/pers/kyn
@@ -1142,6 +1188,18 @@ SamanburðurNl →
     SamanburðarNlTenging Nl_nf AtvFs? # þar af einn alvarlega
     | Samanburðarmerki? "þar:ao" "með:ao" 'telja:so'_lhþt_sb_nf/tala/kyn Nl_nf/tala/kyn AtvFs? # þar með talinn allur þingflokkur Framsóknar
     | Samanburðarmerki 'annað:fn'_þgf_et_hk "nær:ao"   # Viðskiptablaðið styður ekki jafnaðarstefnuna; öðru nær.
+    # (Hann á ekki bíl,) hvað þá hús; (ekki í borginni,) hvað þá í sveitinni;
+    # (erfitt er að ná endum saman,) hvað þá að kaupa íbúð / hvað þá ef vextir hækka
+    | HvaðÞá Nl_nf AtvFs?
+    | HvaðÞá Nl_þf AtvFs?
+    | HvaðÞá Nl_þgf AtvFs?
+    | HvaðÞá Nl_ef AtvFs?
+    | HvaðÞá FsAtv
+    | HvaðÞá NhFylling
+    | HvaðÞá Atvikssetning
+
+HvaðÞá →
+    Samanburðarmerki? "og:st"? "hvað:fn" "þá:ao" "heldur:ao"?
 
 SamanburðarNlTenging →
     HeldurEn                                # 'Forseti á ekki að gera meiri breytingu á sér (heldur) en forsætisráðherra'
@@ -1205,6 +1263,8 @@ Setning_et_p3_hk →
     # Sérstök regla fyrir það-sagnir
     # Það rignir (fyrir norðan)
     | NlFrumlagLeppur SögnÞaðLeppur
+    # Það var spáð rigningu
+    | NlFrumlagLeppur ÞolmyndMeðAndlagi
     # 'Til stendur/stóð að halda landsfundinn í júní'
     | SetningTilStendur
 
@@ -1249,7 +1309,9 @@ $score(+64) SetningUmAðRæða # Mjög líklega réttur skilningur á þessari o
 UmAo → "um:ao"
 
 SetningForskeyti →
-    FsAtv ","? | SamanburðarForskeyti ","?
+    FsAtv ","?
+    # 'Sem varnarmaður þá er ég á því máli', 'Líkt og toppliðið þá hefur liðið ...'
+    | SamanburðarForskeyti ","? "þá:ao"?
 
 SamanburðarForskeyti →
     # 'Líkt og bakarar eru smiðir óhressir með þetta'
@@ -1939,6 +2001,8 @@ SagnliðurÁnF →
     | HjSögnSagnb FsAtv? so_sagnb NhFyllingEðaAtv?          # (Í dag) verður/skal/mun [líklega] lent (á brautinni)
     | HjSögnLhÞtSM_p3_et FsAtv? so_mm_sagnb NhFyllingEðaAtv # (Í dag) verður/skal/mun [líklega] ráðist (í verkið)
 
+    | ÞolmyndMeðAndlagi                                     # (Á morgun) er spáð rigningu
+
     | HjSögnMegiSkuli_et_p3 HreinSögn_nh_et_hk SagnInnskot? # [Í dag] má sækja tölvuna (og byrja að vinna)
     | so_0_nh HjSögnNhMeðSo_et_p3          # [hvort] leggja skuli/eigi/þarf/verður [á skatt, breyta honum eða afnema hann]
 
@@ -1950,6 +2014,34 @@ SagnliðurÁnF →
     | so_0_et_p3_gm SagnInnskot                             # (Í dag) fýkur í fólk / kreppir að / losnar um stífluna / segir
 
 $tag(begin_prep_scope) SagnliðurÁnF # Nýtt undirtré fyrir tengingu sagnar og forsetningar
+
+# Ópersónuleg þolmynd þar sem andlag í þágufalli eða eignarfalli stendur
+# á eftir sögninni og annar liður (eða leppur) fremst:
+# (Á morgun / Þá / Það) er/var/verður/hefur verið [víða] spáð rigningu [um allt land]
+# (Í gær) var [loks] beðið svars
+# Sé andlagið fremst er það frumlag: 'Rigningu er spáð'
+ÞolmyndMeðAndlagi →
+    HjSögnLhÞtSM_et_p3 FsAtv? So_1_sagnb_þgf Vindátt? NlBeintAndlag_þgf AtvFsAuka?
+    | HjSögnLhÞtSM_et_p3 FsAtv? So_1_sagnb_ef NlBeintAndlag_ef AtvFsAuka?
+
+# Vindátt á undan andlaginu: '(er spáð) norðan strekkingi',
+# 'austan 8-13 m/s', 'vestan og suðvestan kalda'.
+# Áttarorðin eru að öðru leyti forsetningar ('norðan heiða') eða atviksorð.
+Vindátt →
+    VindáttOrð
+    | VindáttOrð "og:st" VindáttOrð
+
+# Á undan andlagi í þágufalli er áttarorðið ekki forsetning með eignarfalli
+# ('spáð austan 8-13 m/s', þar sem mælieiningin er eins í öllum föllum)
+$score(+16) Vindátt
+
+VindáttOrð →
+    "norðan:ao" | "sunnan:ao" | "austan:ao" | "vestan:ao"
+    | "norðaustan:ao" | "norðvestan:ao" | "suðaustan:ao" | "suðvestan:ao"
+
+# Forsetningarliður á eftir sögninni er líklegri en andlag
+# ('Ekki er vitað nánar um líðan konunnar')
+$score(-8) ÞolmyndMeðAndlagi
 
 Þarf_þf →
     'þurfa:so'_1_þf_gm_fh_et_p3 FsRunaEftirSögn? NlBeintAndlag_þf # Þarf [til þess] lagafyrirmæli
@@ -2144,8 +2236,8 @@ $score(+8) Sögn_lhþt/tala/pers/kyn
 SögnErLo/tala/pers/kyn →
     # (Jón er orðinn) duglegur / tólf ára
     # er leiðinlegur, hefur verið frábær, munu vera einstök
-    HjSögnLhÞtSM/tala/pers SögnErLoBotn/tala/kyn
-    | HjSögnLhÞtSM/tala/pers LhÞt/tala/kyn
+    HjSögnLhÞtSM/tala/pers ÞáAtv? SögnErLoBotn/tala/kyn
+    | HjSögnLhÞtSM/tala/pers ÞáAtv? LhÞt/tala/kyn
 
 # Hvetja til 'er/var/hefur verið...' + lýsingarorð í nefnifalli og sterkri beygingu
 $score(+60) SögnErLo/tala/pers/kyn
@@ -2512,7 +2604,7 @@ SögnMeðF_0/tala/pers/kyn →
     # !!! Ath: ekki _fh hér þar sem _vh er leyfilegt (takist Seðlabankanum...)
     # !!! Ath: Sögnin er óháð frumlaginu í tölu og persónu, hún er í reynd
     # !!! í 3p. et. (sbr. ?'Það tekst veiðimönnunum að veiða þann stóra')
-    | so_mm_et_p3 OgSögn_mm_et_p3* NlFrumlag_þgf/tala/pers/kyn NhFylling_þgf/tala/kyn?
+    | so_mm_et_p3 OgSögn_mm_et_p3* ÞáAtv? NlFrumlag_þgf/tala/pers/kyn NhFylling_þgf/tala/kyn?
 
     # (Í dag) ber stjórnvöldum að taka hætturnar alvarlega
     # | so_subj_gm_op_p3_et_þgfnh NlFrumlag_þgf/tala/pers/kyn NhFylling/tala/kyn
@@ -2520,7 +2612,7 @@ SögnMeðF_0/tala/pers/kyn →
     # (Í dag) líður mér [vel að hafa ekki farið þá leið]
     # (Í gær) dreymdi mig [um að fara alsæll í sólarlandaferð]
     # (Eftir matinn) svimaði mig
-    | so_subj_op/aukafall NlFrumlag/aukafall/tala/pers/kyn NhFylling/tala/kyn?
+    | so_subj_op/aukafall ÞáAtv? NlFrumlag/aukafall/tala/pers/kyn NhFylling/tala/kyn?
 
     # (Í dag) hefur [ekki] gerst [við undirritunina] það sama
     # (Um árabil) hefur verið [í gildi] yfirlýsing
@@ -2530,21 +2622,21 @@ SögnMeðF_0/tala/pers/kyn →
     | HjSögnSkuluMunu/tala/pers FsAtv? so_0_mm_nh FsRunaInnskot? NlFrumlag_nf/tala/pers
 
     # (Í dag) hafa mennirnir [ekki getað] lent
-    | HjSögn/tala/pers NlFrumlag_nf/tala/pers/kyn GetaAtv_sagnb? HreinSögnAtv_sagnb/tala/kyn
+    | HjSögn/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn GetaAtv_sagnb? HreinSögnAtv_sagnb/tala/kyn
 
     # (Í dag) eiga mennirnir [ekki/eftir seinkun gærdagsins] að hafa/geta lent
-    | HjSögnNhMeðSagnb/tala/pers NlFrumlag_nf/tala/pers/kyn Nhm HafaGetaFá_nh HreinSögn_sagnb/tala/kyn
+    | HjSögnNhMeðSagnb/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn Nhm HafaGetaFá_nh HreinSögn_sagnb/tala/kyn
 
     # (Í dag) munu mennirnir [ekki/innan tíðar] lenda
     | SögnMeðF_nh/tala/pers/kyn
 
     # (Í dag) hyggjast mennirnir [ekki/innan tíðar] lenda
     # (Í dag) segist Illugi ekki hafa fengið laun
-    | so_mm/tala/pers NlFrumlag_nf/tala/pers/kyn SögnMeðF_mm/tala/kyn
+    | so_mm/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn SögnMeðF_mm/tala/kyn
 
     # (Í dag) eru mennirnir [ekki/í millitíðinni] lentir
     # (Í dag) skulu mennirnir látnir lausir
-    | HjSögnLhÞtSM/tala/pers NlFrumlag_nf/tala/pers/kyn HreinSögn_lhþt/tala/kyn
+    | HjSögnLhÞtSM/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn HreinSögn_lhþt/tala/kyn
 
     # (Í dag) væri [ennfremur] komin mikil framleiðsluspenna
     # Ath: Hjálparsögnin er í 3p þótt frumlagið sé það ekki, sbr.
@@ -2552,40 +2644,40 @@ SögnMeðF_0/tala/pers/kyn →
     | HjSögnLhÞtSM_p3/tala FsAtv? so_0_lhþt/tala/kyn NlFrumlag_nf/tala/kyn
 
     # (Í ár) hefur krönunum [í borginni] fjölgað
-    | HjSögn_et_p3 NlFrumlag/fall/tala/pers/kyn AtvFs? so_subj_sagnb/fall NhFylling/tala/kyn?
+    | HjSögn_et_p3 ÞáAtv? NlFrumlag/fall/tala/pers/kyn AtvFs? so_subj_sagnb/fall NhFylling/tala/kyn?
     # (Í dag) er þingmönnunum [í flokknum] stefnt (til þings)
-    | HjSögnSagnb NlFrumlag_þgf/tala/pers/kyn AtvFs? so_1_þgf_sagnb NhFylling/tala/kyn?
+    | HjSögnSagnb ÞáAtv? NlFrumlag_þgf/tala/pers/kyn AtvFs? so_1_þgf_sagnb NhFylling/tala/kyn?
     # (Í kvöld) er viðurgjörningsins notið (í skíðaskálanum)
-    | HjSögnSagnb NlFrumlag_ef/tala/pers/kyn AtvFs? so_1_ef_sagnb NhFylling/tala/kyn?
+    | HjSögnSagnb ÞáAtv? NlFrumlag_ef/tala/pers/kyn AtvFs? so_1_ef_sagnb NhFylling/tala/kyn?
     # [Áður en þetta gerðist] er/var/yrði/skal mér sagt að fara út / að Jón væri farinn
-    | HjSögnSagnb NlFrumlag_þgf/tala/pers/kyn AtvFs? so_2_þgf_þf_sagnb AðAndlag
+    | HjSögnSagnb ÞáAtv? NlFrumlag_þgf/tala/pers/kyn AtvFs? so_2_þgf_þf_sagnb AðAndlag
 
     # (Í ár) mun krönunum [í borginni] fjölga
-    | HjSögnNh_et_p3 NlFrumlag/fall/tala/pers/kyn AtvFs? so_subj_nh/fall NhFylling/tala/kyn?
+    | HjSögnNh_et_p3 ÞáAtv? NlFrumlag/fall/tala/pers/kyn AtvFs? so_subj_nh/fall NhFylling/tala/kyn?
 
     # (Í dag) hafa fjöllin verið klifin og sigruð / hefur þú verið sæmdur orðu
-    | 'hafa:so'_0/tala/pers NlFrumlag_nf/tala/pers/kyn AtvFs?
+    | 'hafa:so'_0/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn AtvFs?
         HjSögn_sagnb HreinSögn_lhþt/tala/kyn
     # (Í dag) hefur manninum verið sagt [að vera rólegur]
     # (Frá því í gær) hefur stjórnvöldum verið ljóst að greiða þyrfti atkvæði um málið
-    | 'hafa:so'_0_et_p3 NlFrumlag_þgf/tala/pers/kyn AtvFs?
+    | 'hafa:so'_0_et_p3 ÞáAtv? NlFrumlag_þgf/tala/pers/kyn AtvFs?
         HjSögn_sagnb FsAtv? SögnMeðFSagnbBotn
     # [Þar sem kvartandi hafði ekki aðild] var nefndinni [ekki] óheimilt að taka málið fyrir
     # (Í gær) var mér [það] ljóst að Jón væri farinn
     # (sbr. BeygingarliðurLoÞgf, sama smíð með þágufallsfrumlagi fremst)
-    | HjSögnLhÞt_et_p3 NlFrumlag_þgf/tala/pers/kyn 'það:pfn'_hk_et_nf? FsAtv? LoÞgfNh AðLiður?
+    | HjSögnLhÞt_et_p3 ÞáAtv? NlFrumlag_þgf/tala/pers/kyn 'það:pfn'_hk_et_nf? FsAtv? LoÞgfNh AðLiður?
     # (Í dag) hefur konunnar getað verið gætt
-    | 'hafa:so'_0_et_p3 NlFrumlag_ef/tala/pers/kyn AtvFs?
+    | 'hafa:so'_0_et_p3 ÞáAtv? NlFrumlag_ef/tala/pers/kyn AtvFs?
         HjSögn_sagnb FsAtv? so_1_ef_sagnb NhFylling/tala/kyn?
 
     # (Í dag) skal sú ákvörðun [vera] rökstudd og tilkynnt forseta Alþingis
-    | HjSögnSkuluMunu/tala/pers NlFrumlag_nf/tala/pers/kyn VeraVerðaAtv? HreinSögn_lhþt/tala/kyn
+    | HjSögnSkuluMunu/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn VeraVerðaAtv? HreinSögn_lhþt/tala/kyn
 
     # (Í svarinu) segir [jafnframt] að Jón sé ómögulegur
     | 'segja:so'_0_gm_et_p3 FsAtv? AðvörunKomma? Skýringarsetning
 
 SögnMeðF_nh/tala/pers/kyn →
-    HjSögnNh/tala/pers NlFrumlag_nf/tala/pers/kyn Atviksliður? SögnMeðFNhBotn/tala/kyn
+    HjSögnNh/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn Atviksliður? SögnMeðFNhBotn/tala/kyn
 
 $score(+4) SögnMeðF_nh/tala/pers/kyn
 
@@ -2636,8 +2728,8 @@ HjSögnLhÞtSMMeðF_p3_ft →
 
 # Lýsingarháttur þátíðar: vera farinn, hafa verið farinn, skal vera farinn, mun vera farinn
 HjSögnLhÞtMeðF/tala/pers/kyn →
-    'vera:so'/tala/pers NlFrumlag_nf/tala/pers/kyn FsAtv?                                # eru þær [ekki] farnar
-    | so_mm/tala/pers NlFrumlag_nf/tala/pers/kyn FsAtv?                            # töldust þær [ekki] farnar
+    'vera:so'/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn FsAtv?                                # eru þær [ekki] farnar
+    | so_mm/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn FsAtv?                            # töldust þær [ekki] farnar
     | 'þykja:so'/tala/pers NlFrumlag_nf/tala/pers/kyn FsAtv? 'vera:so'_nh          # þóttu þær [ekki] vera farnar
     | 'þykja:so'/tala/pers NlFrumlag_nf/tala/pers/kyn FsAtv? 'hafa:so'_nh 'vera:so'_sagnb # þóttu þær [ekki] hafa verið farnar
     | 'mega:so'/tala/pers NlFrumlag_nf/tala/pers/kyn FsAtv? 'vera:so'_nh           # máttu þær [ekki] vera farnar
@@ -3106,18 +3198,18 @@ SögnMeðF_1/tala/pers/kyn →
     # (ef:)  (Í gærkvöldi) óskuðu konurnar [ekki] leyfis [allar/galvaskar] [að höfða mál]
 
     so_1_nf/tala/pers OgSögn_1_nf/tala/pers*
-        NlFrumlag_nf/tala/pers/kyn NlSagnfylling_nf
+        ÞáAtv? NlFrumlag_nf/tala/pers/kyn ÞáAtv? NlSagnfylling_nf
         LoTengtSögn_nf/tala/kyn? NhFylling?
     | so_1/aukafall/tala/pers OgSögn_1/aukafall/tala/pers*
-        NlFrumlag_nf/tala/pers/kyn NlBeintAndlag/aukafall
+        ÞáAtv? NlFrumlag_nf/tala/pers/kyn ÞáAtv? NlBeintAndlag/aukafall
         LoTengtSögn_nf/tala/kyn? NhFylling?
     # (Í gær) skammaði hún sjálfa sig
     | so_1/aukafall/tala/pers OgSögn_1/aukafall/tala/pers*
-        NlFrumlag_nf/tala/pers/kyn NlBeintAndlag_sjálfur/aukafall/tala/kyn
+        ÞáAtv? NlFrumlag_nf/tala/pers/kyn NlBeintAndlag_sjálfur/aukafall/tala/kyn
         LoTengtSögn_nf/tala/kyn? NhFylling?
 
     # (Eftir hálftíma) skal gjöfin gefin Páli
-    | HjSögnLhÞtSM/tala/pers NlFrumlag_nf/tala/pers/kyn AtvFs? SagnarBotnLhÞt/tala/kyn
+    | HjSögnLhÞtSM/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn AtvFs? SagnarBotnLhÞt/tala/kyn
 
     # (Þegar gögnin hafa verið lesin) eru eimaðar upp úr þeim upplýsingar [á borð við nöfn]
     | HjSögnLhÞt/tala/pers FsAtv? so_lhþt_sb_nf/tala/kyn FsAtv? NlFrumlag_nf/tala/pers/kyn
@@ -3126,23 +3218,38 @@ SögnMeðF_1/tala/pers/kyn →
     | HjSögnLoMeðF/tala/pers/kyn LoTengtSögn_nf/tala/kyn
 
     # (Í dag) segir hann (köttinn vera svangan)
-    | So_1_þf_nh/tala/pers OgSögn_1_þf_nh/tala/pers* NlFrumlag_nf/tala/pers/kyn SagnarBotn
+    | So_1_þf_nh/tala/pers OgSögn_1_þf_nh/tala/pers* ÞáAtv? NlFrumlag_nf/tala/pers/kyn SagnarBotn
 
     # (Í dag) barst lögreglunni ábending
     | so_mm_op/tala NlÓbeintAndlag_þgf NlFrumlag_nf/tala/pers/kyn
 
     # (Í dag) finnst þeim vera slagsíða (í umfjölluninni) / þykir okkur ósanngjarnt (að haldið sé áfram)
-    | HjSögnFinnst NlFrumlag_þgf/tala/pers/kyn SögnFinnstBotn
+    | HjSögnFinnst ÞáAtv? NlFrumlag_þgf/tala/pers/kyn SögnFinnstBotn
 
     # (Áður) hafði KR látið Jón og Gunnar fara / sagt niðurstöðuna vera ranga
-    | HjSögn/tala/pers NlFrumlag_nf/tala/pers/kyn So_1_þf_nh_sagnb SagnarBotn
+    | HjSögn/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn So_1_þf_nh_sagnb SagnarBotn
 
     # (Í dag) vantar mig vakran hest
-    | So_subj_op/fall/aukafall NlFrumlag/aukafall/tala/pers/kyn NlBeintAndlag/fall
+    | So_subj_op/fall/aukafall ÞáAtv? NlFrumlag/aukafall/tala/pers/kyn NlBeintAndlag/fall
 
     # Sértilvik fyrir það-lið sem samræmist sagnfyllingu hvorki í persónu, tölu né kyni
     # Nú voru það Danir (sem unnu leikinn)  
     | 'vera:so'_1_nf_gm/tala/pers SáFrumlag_nf_et_hk NlFrumlag_nf/tala/pers/kyn
+
+# Atviksorðið 'þá' á eftir persónubeygðri sögn og á undan frumlagi, á milli
+# frumlags og sagnfyllingar eða andlags, eða á milli 'vera' og lýsingarorðs:
+# '(Geta) þá íbúar (kynnt sér málið)', '(Eru) læknar þá sjúkdómafræðingar?',
+# '(Þar notaði) blaðamaður þá tækifærið', '(Ég var) þá (ekki nógu meðvitaður)'.
+# Önnur atviksorð á þessum stöðum eru einkunnir í nafnliðnum á eftir (eo). 'þá'
+# er ekki eo, þar sem það er einnig fornafn ('hann sá þá menn'), og yrði annars
+# hluti af nafnliðnum á eftir hvar sem er ('Er þá kostnaður við þetta innifalinn?')
+ÞáAtv →
+    "þá:ao"
+
+# Í Prefs.conf fær orðið sjálft ('þá:ao') hærri bónus en atviksorð almennt (ao).
+# Það er jafnað hér, svo að þessi staður hafi ekki forgang fram yfir greiningu
+# þar sem 'þá' er frjálst atviksorð ('Voru þá um 70 hælisleitendur í húsinu')
+$score(-24) ÞáAtv
 
 SáFrumlag_nf_et_hk →  'sá:fn'_nf_et_hk
 $score(-18) SáFrumlag_nf_et_hk
@@ -3193,37 +3300,37 @@ Sögn_2/tala/pers/kyn →
 SögnMeðF_2/tala/pers/kyn →
 
     # Þolfall + þolfall ('að kosta einhvern eitthvað')
-    so_2_þf_þf/tala/pers NlFrumlag_nf/tala/pers/kyn Andlög_þf_þf        # (Í gær) kostuðu konurnar Pál [ekki] skildinginn
+    so_2_þf_þf/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn Andlög_þf_þf        # (Í gær) kostuðu konurnar Pál [ekki] skildinginn
 
     # Þolfall + þágufall ('að kalla einhvern illum nöfnum')
-    | so_2_þf_þgf/tala/pers NlFrumlag_nf/tala/pers/kyn Andlög_þf_þgf    # (Í gær) kölluðu konurnar Pál [ekki] illum nöfnum
+    | so_2_þf_þgf/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn Andlög_þf_þgf    # (Í gær) kölluðu konurnar Pál [ekki] illum nöfnum
 
     # Þolfall + eignarfall ('að spyrja einhvern einhvers')
-    | so_2_þf_ef/tala/pers NlFrumlag_nf/tala/pers/kyn Andlög_þf_ef      # (Í gær) kröfðu konurnar Pál [ekki] svars
+    | so_2_þf_ef/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn Andlög_þf_ef      # (Í gær) kröfðu konurnar Pál [ekki] svars
 
     # Þágufall + nefnifall ('að vera einhverjum eitthvað')
-    | so_2_þgf_nf/tala/pers NlFrumlag_nf/tala/pers/kyn Andlög_þgf_nf    # (Í gær) voru konurnar Páli [ekki] stoð og stytta
+    | so_2_þgf_nf/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn Andlög_þgf_nf    # (Í gær) voru konurnar Páli [ekki] stoð og stytta
 
     # Þágufall + þolfall ('að gefa einhverjum kött')
-    | so_2_þgf_þf/tala/pers NlFrumlag_nf/tala/pers/kyn Andlög_þgf_þf      # (Í dag) gáfu konurnar [bersýnilega] Páli [ekki] gjöfina
+    | so_2_þgf_þf/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn Andlög_þgf_þf      # (Í dag) gáfu konurnar [bersýnilega] Páli [ekki] gjöfina
 
     # Þágufall + þágufall ('að skila einhverjum einhverju')
-    | so_2_þgf_þgf/tala/pers NlFrumlag_nf/tala/pers/kyn Andlög_þgf_þgf  # (Í gær) skiluðu konurnar Páli [ekki] bílnum
+    | so_2_þgf_þgf/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn Andlög_þgf_þgf  # (Í gær) skiluðu konurnar Páli [ekki] bílnum
 
     # Þágufall + eignarfall ('að óska einhverjum einhvers')
-    | so_2_þgf_ef/tala/pers NlFrumlag_nf/tala/pers/kyn Andlög_þgf_ef    # (Í gær) óskuðu konurnar Páli [ekki] góðs bata
+    | so_2_þgf_ef/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn Andlög_þgf_ef    # (Í gær) óskuðu konurnar Páli [ekki] góðs bata
 
     # 'gera' + lo ('að gera einhverjum eitthvað kleift')
      # (Í dag) gerðu konurnar Páli kleift að matast með reisn
-    | 'gera:so'_1_þgf/tala/pers NlFrumlag_nf/tala/pers/kyn NlÓbeintAndlag_þgf LoTengtSögn_nf_et_hk NhFylling
+    | 'gera:so'_1_þgf/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn NlÓbeintAndlag_þgf LoTengtSögn_nf_et_hk NhFylling
 
     # 'eiga' + abfn
     # (Í dag) átti sér stað atburður
     | 'eiga:so'_2_þgf_þf/tala/pers Andlög_þgf_þf NlFrumlag_nf/tala/pers/kyn
 
     # Sagnbót og nafnháttur    
-    | HjSögn/tala/pers NlFrumlag_nf/tala/pers/kyn AtvFs? Sögn_2_sagnb  # (Í morgun) höfðu konurnar [ekki] krafið Pál svara
-    | HjSögnNh/tala/pers NlFrumlag_nf/tala/pers/kyn AtvFs? Sögn_2_nh   # (Á morgun) munu konurnar [ekki] krefja Pál svara
+    | HjSögn/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn AtvFs? Sögn_2_sagnb  # (Í morgun) höfðu konurnar [ekki] krafið Pál svara
+    | HjSögnNh/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn AtvFs? Sögn_2_nh   # (Á morgun) munu konurnar [ekki] krefja Pál svara
 
 # Hjálparsagnasambönd: vera, hafa, geta, skulu, munu...
 
@@ -3470,8 +3577,8 @@ HjSögnLhÞt_p3_ft → HjSögnLhÞt_ft_p3
 # Hjálparsagnir með inniföldu frumlagi þegar lýsingarorð kemur á eftir
 # ('Í dag þykir Ástþór [ekki lengur] vera (sáttur)')
 HjSögnLoMeðF/tala/pers/kyn →
-    'vera:so'/tala/pers NlFrumlag_nf/tala/pers/kyn                          # er Páll (sáttur)
-    | so_mm/tala/pers NlFrumlag_nf/tala/pers/kyn                            # telst Páll (sáttur)
+    'vera:so'/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn                          # er Páll (sáttur)
+    | so_mm/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn                            # telst Páll (sáttur)
 
     | 'vilja:so'/tala/pers NlFrumlag_nf/tala/pers/kyn AtvFs? 'vera:so'_nh   # vill Páll [ekki] vera (sáttur)
     | 'þykja:so'/tala/pers NlFrumlag_nf/tala/pers/kyn AtvFs? 'vera:so'_nh   # þótti Páll [ekki] vera (sáttur)
@@ -3491,7 +3598,7 @@ HjSögnLoMeðF/tala/pers/kyn →
     | 'eiga:so'/tala/pers NlFrumlag_nf/tala/pers/kyn AtvFs? Nhm 'hafa:so'_nh 'vera:so'_sagnb  # á Páll [ekki] að hafa verið (sáttur)
     | so_mm/tala/pers NlFrumlag_nf/tala/pers/kyn AtvFs? 'hafa:so'_nh 'vera:so'_sagnb  # sagðist Páll [ekki] hafa verið (sáttur)
 
-    | 'verða:so'/tala/pers NlFrumlag_nf/tala/pers/kyn                          # verður Páll (sáttur)
+    | 'verða:so'/tala/pers ÞáAtv? NlFrumlag_nf/tala/pers/kyn                          # verður Páll (sáttur)
     | 'hafa:so'/tala/pers NlFrumlag_nf/tala/pers/kyn AtvFs? 'verða:so'_sagnb   # hefur Páll [ekki] orðið (sáttur)
     | 'vilja:so'/tala/pers NlFrumlag_nf/tala/pers/kyn AtvFs? 'verða:so'_nh     # vildi Páll [ekki] verða (sáttur)
     | 'þykja:so'/tala/pers NlFrumlag_nf/tala/pers/kyn AtvFs? 'verða:so'_nh     # þótti Páll [ekki] verða (sáttur)
@@ -5899,6 +6006,7 @@ HreinAukasetning →
     | SetningLo
     | SetningSo
     | AtvSetning        # Atvikssetning fremst í aðalsetningu
+    | KlofinSetning     # 'Það var þá sem hún kynntist honum'
     | Spurnarsetning
     | SamsettSetning    # Annaðhvort X eða Y; bæði X og Y; ýmist X eða Y
 
@@ -6176,6 +6284,7 @@ NlRuna/fall/kyn →
 
 KommuStForskeyti/fall →
     FsRunaEftirNl
+    | ÞáAtv                     # (ráðamenn,) og þá (einkum Boris Johnson)
     | "þar:ao" "af:ao"          # fjórir þingmenn, þar af einn nýútskrifaður, 
     | 'það:pfn'_ft/fall         # þau Jóna og Friðgeir
     | StForskeytiHannHún/fall
@@ -6190,6 +6299,7 @@ $score(-8) StForskeytiHannHún/fall
 
 KommuStForskeyti/kyn/fall →
     FsRunaEftirNl
+    | ÞáAtv               # (ráðamenn,) og þá (einkum Boris Johnson)
     | "þar:ao" "af:ao"    # fjórir þingmenn, þar af einn nýútskrifaður,
     | Pfn_ft/fall/kyn     # þeir Jón og Páll, þær Jóna og Gunna, þau barnið og dýrið
 
@@ -6456,6 +6566,7 @@ Lo_mst_nf/tala/kyn →
     | LoViðhengi_sþgf LoAtviksliðir? lo_mst_nf_sþgf/tala/kyn
     | LoViðhengi_sef LoAtviksliðir? lo_mst_nf_sef/tala/kyn
     | MiðstigMeðGreini_nf/tala/kyn
+    | MiðstigGagnkvæmt/tala/kyn
 
 # Munur á undan miðstigi (sjá MiðstigMunur) er aldrei með greini nema
 # í föstum orðasamböndum, sem eru talin hér ('skrefinu lengra' er í
@@ -6470,12 +6581,20 @@ MiðstigMeðGreini/fall/tala/kyn →
 # Vegur á móti þágufallsandlagi sagnar, eins og í MiðstigMunur
 $score(+16) MiðstigMeðGreini/fall/tala/kyn
 
+# Gagnkvæmt fornafn á undan miðstigi: '(Myndirnar eru) hver annarri fallegri',
+# '(Þeir voru) hvor öðrum betri'
+MiðstigGagnkvæmt/tala/kyn →
+    NlGagnkvæmt_þgf LoAtviksliðir? lo_mst_nf/tala/kyn
+
+# Vegur á móti þágufallsandlagi sagnar
+$score(+16) MiðstigGagnkvæmt/tala/kyn
+
 # Lýsingarorð sem stendur með sögn getur viðhengi í aukafalli, sbr.:
 # þf.: 'Hann var viðstaddur fundinn'
 # þgf.: 'Sýningin var opin almenningi'
 # ef.: 'Þau voru frjáls ferða sinna'
 LoViðhengi_sþf → Nl_þf
-LoViðhengi_sþgf → Nl_þgf
+LoViðhengi_sþgf → Nl_þgf | NlGagnkvæmt_þgf   # (Þeir eru) hvor öðrum líkir
 LoViðhengi_sef → Nl_ef
 
 $score(+8) LoViðhengi/sfall
@@ -6510,6 +6629,54 @@ HverHvorBotn/kyn →
     | 'í:fs'_þgf 'sinn:fn'_et_hk_þgf 'lag:hk'_et_þgf    # í sínu lagi
     | 'á:ao' 'fótur:kk'_ft_þf 'annar:fn'_et_þgf/kyn     # á fætur annarri
     | 'af:fs'_þgf 'annar:fn'_et_þgf/kyn                 # af öðru
+
+# The reciprocal pronoun 'hvor/hver ... annar' (each other)
+# 'hvor' (of two) or 'hver' (of more) agrees in gender and case with its
+# antecedent, most often the subject; 'annar' has the case that the verb or
+# the preposition governs, and a preposition goes between the two. Both are
+# singular of individuals ('hvor öðrum') and plural of groups ('hvorir
+# öðrum'). Agreement in gender with the subject is not required here.
+# The opposite order, 'annar hvor', 'annan hvern dag', is something else.
+
+# As an object or a possessive: 'hvor' in the nominative, with the subject
+# as the antecedent. '(Jón og Gunnar hjálpuðu) hvor öðrum', '(Anna og Sigga
+# sakna) hvor annarrar', '(Þau elska) hvort annað', '(gestir sýndu) hver
+# öðrum (virðingu)', '(Þeir lásu bækur) hvor annars'
+NlGagnkvæmt/aukafall →
+    'hvor:fn'_nf/tala/kyn 'annar:fn'/aukafall/tala/kyn
+    | 'hver:fn'_nf/tala/kyn 'annar:fn'/aukafall/tala/kyn
+
+# Enough to beat 'hver' as a noun followed by a pronoun as its modifier
+# ('hver öðrum': FornafnEinkunn, +18), and 'hvort' as a conjunction ('elska
+# hvort annað')
+$score(+24) NlGagnkvæmt/aukafall
+
+NlBeintAndlag/aukafall → NlGagnkvæmt/aukafall
+NlÓbeintAndlag/aukafall → NlGagnkvæmt/aukafall
+EfLiðurStakur → NlGagnkvæmt_ef
+
+# With a preposition: '(Tvíburarnir töluðu) hvor við annan',
+# '(Systurnar horfðu) hvor á aðra', '(Þeir kepptu) hvor á móti öðrum',
+# '(Þeir lágu) hver um annan þveran'. 'hvor' may also agree with an object
+# or with a subject in an oblique case: '(Ég kynnti þá) hvorn fyrir öðrum',
+# '(Þeim líkar vel) hvorum við annan'.
+FsGagnkvæmt →
+    GagnkvæmtFornafn/fall/tala/kyn FsGagnkvæmtBotn/tala/kyn
+
+$score(+12) FsGagnkvæmt
+
+GagnkvæmtFornafn/fall/tala/kyn →
+    'hvor:fn'/fall/tala/kyn | 'hver:fn'/fall/tala/kyn
+
+FsGagnkvæmtBotn/tala/kyn →
+    fs/fall GagnkvæmtAnnar/fall/tala/kyn
+    | "á:ao" 'móti:fs'_þgf GagnkvæmtAnnar_þgf/tala/kyn
+
+GagnkvæmtAnnar/fall/tala/kyn →
+    'annar:fn'/fall/tala/kyn
+    | 'annar:fn'_þf/tala/kyn 'þver:lo'_þf/tala/kyn # (hver um) annan þveran
+
+EinFsAtv → FsGagnkvæmt | AðvörunGagnkvæmtFs
 
 StaktLoEftirNl/tala/fall/kyn →
     ","? LoLiður/tala/fall/kyn
@@ -7262,6 +7429,15 @@ $tag(inherit_noun) NlViðbót/tala/fall/kyn
 FsRunaEftirSögn →
     FsRuna AtvTímaliður?    # (Jón ítrekaði) á Alþingi síðastliðinn vetur (beiðni sína)
     | AtvTímaliður          # (Kjarninn birti) í lok janúar (úttekt á málinu)
+    # (Þeir voru) þá í raun (Þjóðverjar), (Hún borðaði) líka í flýti (matinn)
+    | AtvOgFsRuna AtvTímaliður?
+
+AtvOgFsRuna →
+    Atviksliður FsRuna
+
+# Nafnliðurinn á eftir er oftar hluti af forsetningarliðnum
+# ('var áður á meðal hluthafa Virðingar')
+$score(-4) AtvOgFsRuna
 
 AtvTímaliður →
     Atviksliður? Tímaliður  # strax síðastliðið sumar
@@ -8633,6 +8809,41 @@ FjöldiHluti_et_kk/fall →
 
 $tag(error) VillaFjöldiHluti/fall/kyn
 $score(-99) VillaFjöldiHluti/fall/kyn
+
+# The reciprocal pronoun with 'hvor/hver' in the case of the object instead
+# of the case of its antecedent: '(Þeir hjálpuðu) hvorum öðrum' for 'hvor
+# öðrum'. This is right if the antecedent is in that case too ('Okkur vantar
+# hvorn annan', 'kynnti þá hvorn fyrir öðrum'), so GreynirCorrect checks the
+# subject before it annotates. The score is enough to beat 'hvorum öðrum' as
+# an ordinary noun phrase, but below NlGagnkvæmt (+24), and the same as
+# AðvörunGagnkvæmtFs, so that a particle that the verb takes ('bakka upp
+# hvern annan', Verbs.conf) decides between the two readings. The genitive
+# is also a possessive ('bækur hvors annars'), so that it is not read as an
+# object of the verb instead of a modifier of the noun in front of it.
+NlBeintAndlag/aukafall → AðvörunGagnkvæmt/aukafall
+NlÓbeintAndlag/aukafall → AðvörunGagnkvæmt/aukafall
+EfLiðurStakur → AðvörunGagnkvæmt_ef
+
+AðvörunGagnkvæmt/aukafall →
+    'hvor:fn'/aukafall/tala/kyn 'annar:fn'/aukafall/tala/kyn
+    | 'hver:fn'/aukafall/tala/kyn 'annar:fn'/aukafall/tala/kyn
+
+$tag(error) AðvörunGagnkvæmt/aukafall
+$score(+20) AðvörunGagnkvæmt/aukafall
+
+# A preposition in front of 'hvor/hver' instead of between the two pronouns:
+# '(Þau töluðu) við hvort annað' for 'hvort við annað',
+# '(Tvíburarnir töluðu) við hvorn annan' for 'hvor við annan'
+AðvörunGagnkvæmtFs →
+    fs/fall NlGagnkvæmtEftirFs/fall
+    | "á:ao" 'móti:fs'_þgf NlGagnkvæmtEftirFs_þgf
+
+NlGagnkvæmtEftirFs/fall →
+    'hvor:fn'/tala/kyn 'annar:fn'/fall/tala/kyn
+    | 'hver:fn'/tala/kyn 'annar:fn'/fall/tala/kyn
+
+$tag(error) AðvörunGagnkvæmtFs
+$score(+20) AðvörunGagnkvæmtFs
 
 Aðaltenging →
     > VillaNé
