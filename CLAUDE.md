@@ -94,7 +94,7 @@ The parsing pipeline, orchestrated by the `Greynir` class in `reynir.py`
    lookup of a word is much more work than fetching its entries; the
    cached tuples are shared between callers.
 
-2. **Grammar** — `Greynir.grammar` is a ~8,300-line CFG for Icelandic in extended
+2. **Grammar** — `Greynir.grammar` is a ~9,000-line CFG for Icelandic in extended
    BNF, read by `grammar.py`. It is compiled to a binary form
    (`Greynir.grammar.bin`, gitignored) automatically at runtime whenever the
    source grammar file is newer, or the binary is not what the grammar
@@ -289,12 +289,12 @@ The public API is defined by the exports in `src/reynir/__init__.py`.
 - The `old/` and `build/` directories contain legacy/build artifacts — do not
   edit code there.
 
-## Backlog (post-4.3.0 candidates)
+## Backlog (post-4.4.0 candidates)
 
 Potential next steps from the 2026 grammar-coverage study (see release
 notes for 3.9.0), from the 3.10.0 work, from the performance work of
 4.0.0, from the free-threading work of 4.1.0 and from the work on
-parse quality of 4.2.0 and 4.3.0; none started.
+parse quality of 4.2.0, 4.3.0 and 4.4.0; none started.
 
 **Measured priorities (November 2026).** Two measurements, both to be
 repeated before and after a change (the data and scripts are outside
@@ -309,7 +309,8 @@ the repository; ask for the coverage study):
   (islenska-data 5.0.1) they are 348 for 4.2.0 and 303 for 4.3.0: 32
   trees of the sample change, nearly all for names that BÍN has gained,
   and two sentences stopped parsing, which both parse again (see
-  *Names*).
+  *Names*). BinPackage 2.3.0 (4.4.0) changes no tree of the sample; with
+  it, 4.4.0 has 298 unparsed (6.0%).
   Of the 404, 232 are gaps in the grammar or the
   vocabulary, each diagnosed with a minimal failing sentence and a
   minimal parsing one. By size: names (43, of which 26 parse since the
@@ -508,6 +509,93 @@ the repository; ask for the coverage study):
   "eitthvað gruggugt"); "norðan hvassviðri"; "eiga ekki annars kost";
   "sem minnst um" with a stranded preposition; "sögðu óþarfi að fara";
   "ýmislegt þess háttar" after its noun.
+- *Misread phrases, the adverb "þá" and missing patterns* (December
+  2026; 4.4.0, from GreynirCorrect's issues #77 and #78): the sentences
+  parsed, but wrongly, and a correct sentence then got a warning or a
+  wrong one got none.
+  - An adjective with a dative argument in AdjectivePredicates.conf
+    took the noun after it as the argument where the noun has the same
+    form in the dative ("þetta er gott lið"), and "því" before it ("það
+    er því ljóst að ..."). `$score(n)` on a line there is a score for
+    the reading with an argument (eight adjectives have -75). It
+    applies in full when nothing that can be the argument stands before
+    the adjective, and is capped at -20 when something does ("er öllum
+    ljóst"), unless the word after the adjective can be the argument
+    too ("Hún er því góð fyrirmynd annarra": `Reducer._argument_before()`,
+    `_argument_after()`).
+  - `<<<<` in Prefs.conf is `<<<` with a penalty of 250 on the worse
+    reading, for the noun "þá", which was the reading in 336 of 12,000
+    news sentences with the word (119 now), mostly because the sentence
+    had no parse with the adverb.
+  - "þá" is an adverb in named positions (`ÞáAtv`, -24, in some 45
+    productions): between a finite verb and its subject, between the
+    subject and a predicate or an object when the verb is first, and
+    between "vera" and a predicate. Other adverbs are `eo` in the next
+    phrase there; "þá" as `eo` was tried and became part of the phrase
+    after it everywhere ("Er þá kostnaður við þetta innifalinn"). A
+    sentence with "þá" there now parses as it does without "þá".
+  - Ambiguous phrases in Phrases.conf for "þess vegna", "enn þá" (two
+    adverbs, as "ennþá", except before "sem" and "tíð"), "á leið",
+    "eins gott", "voða góður", "því búinn að" (the adverb) and "við því
+    búinn að" (the preposition, the pronoun and the adjective; after a
+    verb in the first person plural "við" is the subject, unless "við"
+    or "sem" stands before the verb). The matcher takes the leftmost
+    match and then the longest, so an entry that starts a word earlier
+    wins over a shorter one, and a phrase that starts inside a failed
+    partial match is found (`MatchingStream.process()`).
+  - New patterns: the reciprocal "hvor/hver ... annar" (NlGagnkvæmt,
+    FsGagnkvæmt, also as the argument of an adjective, "hvor öðrum
+    líkir"; "hjálpuðu hvorum öðrum" and "töluðu við hvorn annan" are
+    tagged as errors for GreynirCorrect, AðvörunGagnkvæmt), "hver
+    annar" in questions (SpurnHverAnnar), clefts with an adverb or a
+    prepositional phrase ("Það var þá sem ...", KlofinSetning), the
+    impersonal passive with an object after the verb ("Á morgun er
+    spáð rigningu", ÞolmyndMeðAndlagi, with a wind direction before the
+    object: Vindátt), an adverb before prepositional phrases after the
+    verb, "hvað þá" (HvaðÞá), "vegna" as the adjective "veginn" only as
+    a last resort.
+  - `Grammar._binary_is_current()` (see *Grammar* above) came from this
+    work too: an upgrade with uv left the binary grammar of the old
+    version in use.
+  The news sample went from 303 unparsed to 298, the development set
+  from 235 to 230 (46 trees closer to the gold standard, 13 further),
+  and a sample of 2,627 sentences with these constructions from 215 to
+  205. Left:
+  - "Þess vegna" (or any fronted adverbial) before a clause without a
+    nominative subject first: "Þess vegna skiptir jafnmiklu máli að
+    ...", "Af þeim sökum gleður mig að sjá þetta" have no parse, and
+    "Nú skiptir miklu máli að ..." has "miklu máli" as the subject.
+    4.3.0 parsed the first kind with "þess vegna" as the subject; one
+    sentence of the news sample lost that parse. The pattern (fronted
+    phrase, verb, oblique object, then the subject or a clause) is
+    worth doing first.
+  - "þá" where only `eo` reached: appositions (", þá 25 ára gömul"),
+    ", þá sérstaklega X" without "og", after a fronted element that is
+    not a clause ("Samandregið þá er ..."), after the verb in a clause
+    without a nominative subject ("Skiptir þá engu máli hvort ..."),
+    "spurði hann þá hvort ...", "staðan þá var ...".
+  - Misreadings that "þá" used to block, each the reading of the
+    sentence without it: "Er (þá) átt við úrslit forsetakjörs" ("við
+    úrslit" as a pronoun and a noun); "Þá/Einnig var tilkynnt um
+    innbrot" ("tilkynnt um innbrot" as one noun phrase; right with "um
+    þjófnað", which cannot be a nominative); "Hófst (þá) eftirför
+    lögreglu" (a dative subject of the middle voice); "Þeir leggja
+    (enn þá) meiri áherslu á þetta" (a dative object, and "á þetta" as
+    a noun and a pronoun).
+  - "við því búinn að" inside an infinitive clause ("Við þurfum að
+    vera við því búin að þetta geti gerst", half of 33 news sentences
+    with the phrase): the adjective hangs outside the clause and the
+    "að" clause is a main clause of its own; "Ég og þú erum við því
+    búin að ..." has "við" as the subject.
+  - "Það er (því) gott lið sem mætir til leiks" has "lið sem mætir" and
+    "til leiks" as one prepositional phrase (the rule for "máli sínu
+    til stuðnings"); "á leið" leaves out the noun "á" ("Þessi á leið
+    hægt til sjávar"); "hvað þá" before an infinitive ("hvað þá að
+    kaupa sér íbúð"); a wind direction before a noun outside the
+    impersonal passive ("Hún veldur norðan hvassviðri"); an apposition
+    to the fronted adverbial ("Á morgun, frídag verslunarmanna, er
+    spáð ..."); "Hún tók þá ákvörðun að hætta" has "þá" as the adverb;
+    "Hún taldi mig hlynntan Framsóknarflokknum" has no parse.
 - *Sentences that parse wrongly*: against the hand-corrected gold
   standard of GreynirCorpus (4,500 development trees; keep the 500 test
   trees for final figures), labelled bracket F1 is 0.75 and 73% of the
