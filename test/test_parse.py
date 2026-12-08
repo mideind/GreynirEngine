@@ -5151,10 +5151,33 @@ def test_adjective_argument_score(r: Greynir) -> None:
         "Bændur voru samt við því búnir að þurfa að taka féð niður.",
     ):
         f = flat(text)
-        assert "sþgf" not in f and "PP P fs_þgf /P NP pfn_hk_et_þgf /NP /PP" in f
+        assert "sþgf" not in f
+        # 'búinn' is the adjective, after the prepositional phrase
+        assert "PP P fs_þgf /P NP pfn_hk_et_þgf /NP /PP NP-PRD lo_sb_" in f
     # ...and after a verb in the first person plural, 'við' is the subject
-    f = flat("Nú erum við því búin að ákveða þetta.")
-    assert "VP so_0_ft_p1 /VP NP-SUBJ pfn_ft_nf /NP-SUBJ NP-PRD eo lo_sb_ft_nf_hk" in f
+    for text in (
+        "Nú erum við því búin að ákveða þetta.",
+        "Á morgun verðum við því búin að klára þetta.",
+    ):
+        f = flat(text)
+        assert (
+            "VP so_0_ft_p1 /VP NP-SUBJ pfn_ft_nf /NP-SUBJ NP-PRD eo lo_sb_ft_nf_hk"
+            in f
+        )
+    # ...unless the subject is before the verb: then the 'við' after the
+    # verb is the preposition
+    for text in (
+        "Við erum við því búin að þetta verði erfitt.",
+        "Þau sögðu að við værum við því búin að tapa.",
+        "Við verðum við því búin að þetta verði erfitt.",
+    ):
+        f = flat(text)
+        assert "sþgf" not in f and "NP-SUBJ pfn_ft_nf /NP-SUBJ VP VP so_" in f
+        assert "PP P fs_þgf /P NP pfn_hk_et_þgf /NP /PP NP-PRD lo_sb_" in f
+    # ...or the clause is a relative clause without its subject
+    f = flat("Við sem erum við því búin að fara út bíðum hér.")
+    assert "sþgf" not in f
+    assert "PP P fs_þgf /P NP pfn_hk_et_þgf /NP /PP NP-PRD lo_sb_ft_nf_hk" in f
     # 'þá' is not the noun 'þá' (a preference with '<<<<' in Prefs.conf)
     for text in (
         "Þá var komin ró á hlutina.",
