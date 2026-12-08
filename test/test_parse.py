@@ -5114,6 +5114,13 @@ def test_adjective_argument_score(r: Greynir) -> None:
     f = flat("Það er þess vegna mikilvægt að byrja vel.")
     assert "sþgf" not in f and "PP NP pfn_hk_et_ef /NP P fs_ef /P /PP" in f
     assert "S0-X" not in flat("Það er þess vegna sem ég styð hana.")
+    # The score applies in full where the noun after the adjective could be
+    # its argument: the noun is the head, also with a dative before
+    f = flat("Hún er því góð fyrirmynd annarra.")
+    assert "NP-PRD eo lo_nf_et_kvk no_et_nf_kvk NP-POSS" in f and "sþgf" not in f
+    assert "NP-PRD eo eo lo_sb_nf_sþgf_et_kk NP-ADP no_et_þgf_hk /NP-ADP" in flat(
+        "Brasilíumaðurinn er því afar mikilvægur liðinu."
+    )
     # 'þá' after 'enn' is the adverb ('ennþá')...
     assert "NP-PRD eo eo lo_sb_nf_et_kvk /NP-PRD" in flat("Hún er enn þá föst.")
     assert "NP-PRD eo eo no_et_nf_kk /NP-PRD" in flat("Hann er enn þá meðlimur.")
@@ -5364,3 +5371,23 @@ def test_hvad_tha(r: Greynir) -> None:
     assert "CP-QUE-OBJ NP fn_et_nf_hk /NP IP ADVP ao /ADVP" in flat(
         "Hann spurði hvað þá yrði eftir."
     )
+
+
+
+def test_adjective_predicates_pragmas() -> None:
+    """$score() and $error() cannot be combined in AdjectivePredicates.conf,
+    in either order"""
+    from reynir.basics import ConfigError
+    from reynir.settings import AdjectivePredicates, Settings
+
+    for line in (
+        "prófaður þgf $error(X) $score(-5)",
+        "prófaður þgf $score(-5) $error(X)",
+        "prófaður þgf $score(mínus)",
+        "prófaður $score(-5)",
+    ):
+        with pytest.raises(ConfigError):
+            Settings._handle_adjective_predicates(line)
+    assert "prófaður" not in AdjectivePredicates.ARGUMENTS
+    assert "prófaður" not in AdjectivePredicates.SCORES
+    assert "prófaður" not in AdjectivePredicates.ERROR_PREPOSITIONS

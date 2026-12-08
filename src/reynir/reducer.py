@@ -173,6 +173,9 @@ from .binparser import BIN_Token, BIN_Terminal
 # adverb ('það er því mikilvægt að ...') and to leave a dative with the verb
 # that governs it ('þetta reyndist þeim best'), but not enough to take a
 # dative from the adjective when nothing else can have it ('er öllum ljóst').
+# The score also applies in full when the word after the adjective can be a
+# dative, since the terminal is the same for an argument on either side, and
+# that one is the head of the phrase ('það er því gott lið sem mætir').
 _ADJ_ARGUMENT_BEFORE_SCORE = -20
 # Terminal categories of adverbs, and of words that govern a case
 # without being in it
@@ -1125,14 +1128,31 @@ class Reducer:
         for j in range(i - 1, max(start, i - 4) - 1, -1):
             adverb = False
             for t in finals.get(j, ()):
-                first = t.first
-                if first in _ADVERB_CATS:
+                # The category, not the first part of the terminal name:
+                # that is the word itself for a literal terminal
+                # ('frá:fs'_þgf, "ekki:ao")
+                cat = t.category
+                if cat in _ADVERB_CATS:
                     adverb = True
-                elif first not in _NOT_NOMINAL_CATS and t.has_variant("þgf"):
+                elif cat not in _NOT_NOMINAL_CATS and t.has_variant("þgf"):
                     return True
             if not adverb:
                 break
         return False
+
+    @staticmethod
+    def _argument_after(finals: FinalsDict, i: int, end: int) -> bool:
+        """Return True if the token after the one at index i, an adjective,
+        can be a nominal in the dative in the parse forest, and thus be
+        read as the argument of the adjective ('er gott lið')"""
+        if i + 1 >= end:
+            return False
+        return any(
+            t.category not in _NOT_NOMINAL_CATS
+            and t.category not in _ADVERB_CATS
+            and t.has_variant("þgf")
+            for t in finals.get(i + 1, ())
+        )
 
     def _score_options(
         self, finals: FinalsDict, tokens: TokensDict, start: int, end: int
@@ -1298,7 +1318,9 @@ class Reducer:
                             if adj_score is None or a_sc > adj_score:
                                 adj_score = a_sc
                         if adj_score is not None:
-                            if self._argument_before(finals, i, start):
+                            if self._argument_before(
+                                finals, i, start
+                            ) and not self._argument_after(finals, i, end):
                                 adj_score = max(adj_score, _ADJ_ARGUMENT_BEFORE_SCORE)
                             sc[t] += adj_score
                     # For adjectives ending with 'andi', we strongly prefer verbs in

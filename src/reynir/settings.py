@@ -892,27 +892,19 @@ class Settings:
 
     @staticmethod
     def _handle_adjective_predicates(s: str) -> None:
-        # Process preposition arguments, if any
-        error = False
-        ix = s.rfind("$error(")  # Must be at the end
-        e: List[str] = []
-        if ix >= 0:
-            error = True
-            # A typical format is
-            # $error(error_code, right_phrase, right_parts_of_speech)
-            e = s[ix + 7 :].lstrip().rstrip(" )").split(",")
-            s = s[:ix].strip()
-
         # A score for the reading of the adjective where it takes an
-        # argument in a case: 'góður þgf $score(-80)'. Used for adjectives
+        # argument in a case: 'góður þgf $score(-75)'. Used for adjectives
         # that are much more often attributes of a following noun
         # ('þetta er gott lið') than heads of a phrase with an argument
-        # ('hann var mér góður').
+        # ('hann var mér góður'). It is looked for before $error(), whose
+        # arguments are otherwise read to the end of the line.
         score: Optional[int] = None
         ix = s.rfind("$score(")  # Must be at the end
         if ix >= 0:
             sc = s[ix + 7 :].strip()
             s = s[:ix].strip()
+            if "$error(" in sc:
+                raise ConfigError("$score() cannot be combined with $error()")
             if not sc.endswith(")"):
                 raise ConfigError("Invalid score pragma; form should be $score(n)")
             try:
@@ -921,8 +913,19 @@ class Settings:
                 raise ConfigError(
                     "Invalid score ('{0}') for adjective".format(sc[:-1])
                 )
-            if error:
+
+        # Process preposition arguments, if any
+        error = False
+        ix = s.rfind("$error(")  # Must be at the end
+        e: List[str] = []
+        if ix >= 0:
+            if score is not None:
                 raise ConfigError("$score() cannot be combined with $error()")
+            error = True
+            # A typical format is
+            # $error(error_code, right_phrase, right_parts_of_speech)
+            e = s[ix + 7 :].lstrip().rstrip(" )").split(",")
+            s = s[:ix].strip()
 
         prepositions: List[Tuple[str, str]] = []
         ap = s.split("/")
