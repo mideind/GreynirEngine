@@ -789,7 +789,7 @@ class BIN_Token(Token):
             # "fyrir",
             "því",
             # "saman",
-            "þá",
+            # "þá",
         ]
     )
 

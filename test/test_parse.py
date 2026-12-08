@@ -5125,17 +5125,42 @@ def test_tha(r: Greynir) -> None:
         assert cats and "no" not in cats
         return s.tree.flat
 
-    # After the verb and its subject, and before a predicate or an object
-    assert "NP-SUBJ no_ft_nf_kk /NP-SUBJ NP-PRD eo no_ft_nf_kk /NP-PRD" in no_noun(
-        "Eru læknar þá sjúkdómafræðingar?"
+    # After the verb and its subject, and before a predicate or an object:
+    # an adverb of the clause, not a part of the phrase after it
+    adv = "ADVP ao /ADVP "
+    assert "NP-SUBJ no_ft_nf_kk /NP-SUBJ " + adv + "NP-PRD no_ft_nf_kk /NP-PRD" in (
+        no_noun("Eru læknar þá sjúkdómafræðingar?")
     )
-    assert "NP-PRD eo no_et_nf_hk /NP-PRD" in no_noun("Árið 2021 var hann þá barn.")
-    assert "NP-OBJ eo no_et_þf_hk /NP-OBJ" in no_noun(
+    assert adv + "NP-PRD no_et_nf_hk /NP-PRD" in no_noun("Árið 2021 var hann þá barn.")
+    assert adv + "NP-OBJ no_et_þf_hk /NP-OBJ" in no_noun(
         "Þar notaði blaðamaður þá tækifærið."
     )
-    assert "NP eo person_nf_kk /NP" in no_noun("Hver var þarna, spurði þá Valur.")
-    # ...but the free adverb is preferred where it is possible
-    assert "/VP ADVP ao /ADVP NP-SUBJ" in no_noun("Var þá flokkurinn í skjölunum?")
+    # After the verb and before its subject
+    for text, subj in (
+        ("Var þá flokkurinn í skjölunum?", "no_et_nf_kk"),
+        ("Er þá kostnaður við Loftbrúna innifalinn.", "no_et_nf_kk"),
+        ("Voru þá um 70 hælisleitendur í húsinu.", "ao tala_ft_nf_kk no_ft_nf_kk"),
+        ("Geta þá íbúar kynnt sér málið.", "no_ft_nf_kk"),
+        ("Höfðu þá tröllin hrellt gesti.", "no_ft_nf_hk"),
+        ("Hver var þarna, spurði þá Valur.", "person_nf_kk"),
+    ):
+        assert adv + "NP-SUBJ " + subj in no_noun(text), text
+    # Between 'vera' and an adjective: not one of the adverbs of the adjective
+    assert "/VP-AUX " + adv + "NP-PRD lo_sb_nf_et_kk /NP-PRD" in no_noun(
+        "Hann var þá ungur."
+    )
+    assert "/VP-AUX " + adv + "NP-PRD eo eo lo_sb_nf_et_kk /NP-PRD PP P fs_þf" in (
+        no_noun("Ég var þá ekki nógu meðvitaður um þetta.")
+    )
+    assert "/VP-AUX " + adv + "NP-PRD eo lo_sb_nf_et_hk /NP-PRD" in no_noun(
+        "Það er þá einkar persónulegt."
+    )
+    # In a list of noun phrases: 'og þá (einkum) ...'
+    assert "C st /C " + adv + "eo person_þf_kk person_þf_kk /NP-OBJ" in no_noun(
+        "Hann gagnrýndi ráðamenn, og þá einkum Boris Johnson."
+    )
+    # 'þá' is the pronoun where it is one
+    assert "NP-OBJ fn_ft_þf_kk no_ft_þf_kk /NP-OBJ" in flat("Í gær sá hann þá mennina.")
     # After a comparison phrase at the start of the sentence
     assert "/CP-ADV-CMP ao VP VP so_0_et_p1 /VP NP-SUBJ" in no_noun(
         "Sem varnarmaður þá er ég á því máli."
@@ -5276,6 +5301,9 @@ def test_hvad_tha(r: Greynir) -> None:
 
     assert "CP-ADV-CMP C p fn ao /C NP lo_nf_ft_kk no_ft_nf_kk /NP /CP-ADV-CMP" in flat(
         "Vika er langur tími í pólitík, hvað þá margir mánuðir."
+    )
+    assert "CP-ADV-CMP C p fn ao /C NP no_et_nf_hk /NP /CP-ADV-CMP" in flat(
+        "Hann á ekki bíl, hvað þá hús."
     )
     assert "CP-ADV-CMP C p fn ao /C PP P fs_þgf /P NP no_et_þgf_hk" in flat(
         "Það er erfitt að stofna fyrirtæki, hvað þá í landi sem maður er ekki frá."
