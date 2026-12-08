@@ -3474,11 +3474,43 @@ def test_reciprocal(r):
         ("Hann kemur annan hvern dag.", "NP-OBJ fn_et_þf_kk fn_et_þf_kk no_et_þf_kk"),
         ("Hvor ykkar kom?", "S-QUE NP fn_et_nf_kk NP pfn_ft_ef /NP /NP"),
         ("Ég veit ekki hvor kom.", "CP-QUE-OBJ"),
+        # 'hver annar' is 'who else', 'what else' at the start of a question
+        ("Hver annar gæti gert þetta?", "S-QUE NP fn_et_nf_kk fn_et_nf_kk /NP IP"),
+        ("Hvað annað gat hann gert?", "S-QUE NP fn_et_nf_hk fn_et_nf_hk /NP IP"),
+        ("Hverjum öðrum sagðir þú frá?", "S-QUE NP fn_et_þgf_kk fn_et_þgf_kk /NP"),
+        ("Við hverju öðru var að búast?", "S-QUE PP P fs_þgf /P NP fn_et_þgf_hk"),
+        ("Við hvern annan talaðir þú?", "S-QUE PP P fs_þf /P NP fn_et_þf_kk"),
+        ("Um hvað annað ættum við að tala?", "S-QUE PP P fs_þf /P NP fn_et_þf_hk"),
+        (
+            "Hann spurði hvern annan hún hefði hitt.",
+            "CP-QUE-OBJ NP fn_et_þf_kk fn_et_þf_kk /NP IP",
+        ),
     ):
         s = r.parse_single(sent)
         assert s and s.tree, sent
         assert flat in s.tree.flat, (sent, s.tree.flat)
-        assert not {"NlGagnkvæmt", "FsGagnkvæmt"} & nonterminals(s.deep_tree, set())
+        assert not {
+            "NlGagnkvæmt",
+            "FsGagnkvæmt",
+            "AðvörunGagnkvæmt",
+            "AðvörunGagnkvæmtFs",
+        } & nonterminals(s.deep_tree, set()), sent
+    # Before an adjective, the reciprocal is its argument, not an object
+    # of the verb
+    for sent, flat in (
+        (
+            "Myndirnar eru hver annarri fallegri.",
+            "VP-AUX so_ft_p3 /VP-AUX NP-PRD fn_nf_et_kvk fn_þgf_et_kvk lo_mst_nf_ft_kvk",
+        ),
+        (
+            "Þeir eru hvor öðrum líkir.",
+            "NP-PRD NP-ADP fn_nf_et_kk fn_þgf_et_kk /NP-ADP lo_sb_nf_sþgf_ft_kk /NP-PRD",
+        ),
+    ):
+        s = r.parse_single(sent)
+        assert s and s.tree, sent
+        assert flat in s.tree.flat, (sent, s.tree.flat)
+        assert "NlGagnkvæmt" in nonterminals(s.deep_tree, set()), sent
 
 
 def test_noun_phrase_and_question_clause_after_um(r):

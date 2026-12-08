@@ -733,6 +733,7 @@ $score(-6) SpurnarBotnÁnFrumlags
 
 SpurnarNafnliður/tala/fall/kyn →
     'hver:fn'/tala/fall/kyn AfLiður/kyn?         # hvern [af mönnunum] ertu að tala um?
+    | SpurnHverAnnar/tala/fall/kyn               # hver annar, (við) hvern annan, hvað annað
     | 'hver:fn'_et/fall/kyn Nl_ef_ft/kyn         # hvern mannanna, hvert barnanna
     | 'hvor:fn'/tala/fall/kyn AfLiður/kyn?       # hvorn [af mönnunum] ertu að tala um?
     | 'hvor:fn'_et/fall/kyn Nl_ef_ft/kyn         # hvorn mannanna
@@ -754,6 +755,17 @@ $score(-12) HvernigNl/tala/fall/kyn
 
 SpurnarForsetningarliður →
     fs/fall SpurnarNafnliður/tala/fall/kyn
+
+# 'Hver annar (gæti gert þetta)?', '(Við) hvern annan (talaðir þú)?',
+# 'Hvað annað (gat hann gert)?', '(Ég veit ekki) hverjum öðrum (hann sagði frá)'.
+# Fornöfnin standa saman í falli, tölu og kyni, fremst í spurnarsetningu, en
+# gagnkvæma fornafnið ('hjálpuðu hvor öðrum', og villan 'töluðu við hvern annan')
+# stendur ekki þar. Einkunnin er lægri en einkunn AðvörunGagnkvæmt (+20), svo að
+# 'töluðu við hvern annan' sé ekki lesið sem spurnarliður án setningar á eftir.
+SpurnHverAnnar/tala/fall/kyn →
+    'hver:fn'/tala/fall/kyn 'annar:fn'/tala/fall/kyn
+
+$score(+8) SpurnHverAnnar/tala/fall/kyn
 
 SpurnarAtviksorð →
     SpurnarAtviksorðÁnHvert
@@ -6554,6 +6566,7 @@ Lo_mst_nf/tala/kyn →
     | LoViðhengi_sþgf LoAtviksliðir? lo_mst_nf_sþgf/tala/kyn
     | LoViðhengi_sef LoAtviksliðir? lo_mst_nf_sef/tala/kyn
     | MiðstigMeðGreini_nf/tala/kyn
+    | MiðstigGagnkvæmt/tala/kyn
 
 # Munur á undan miðstigi (sjá MiðstigMunur) er aldrei með greini nema
 # í föstum orðasamböndum, sem eru talin hér ('skrefinu lengra' er í
@@ -6568,12 +6581,20 @@ MiðstigMeðGreini/fall/tala/kyn →
 # Vegur á móti þágufallsandlagi sagnar, eins og í MiðstigMunur
 $score(+16) MiðstigMeðGreini/fall/tala/kyn
 
+# Gagnkvæmt fornafn á undan miðstigi: '(Myndirnar eru) hver annarri fallegri',
+# '(Þeir voru) hvor öðrum betri'
+MiðstigGagnkvæmt/tala/kyn →
+    NlGagnkvæmt_þgf LoAtviksliðir? lo_mst_nf/tala/kyn
+
+# Vegur á móti þágufallsandlagi sagnar
+$score(+16) MiðstigGagnkvæmt/tala/kyn
+
 # Lýsingarorð sem stendur með sögn getur viðhengi í aukafalli, sbr.:
 # þf.: 'Hann var viðstaddur fundinn'
 # þgf.: 'Sýningin var opin almenningi'
 # ef.: 'Þau voru frjáls ferða sinna'
 LoViðhengi_sþf → Nl_þf
-LoViðhengi_sþgf → Nl_þgf
+LoViðhengi_sþgf → Nl_þgf | NlGagnkvæmt_þgf   # (Þeir eru) hvor öðrum líkir
 LoViðhengi_sef → Nl_ef
 
 $score(+8) LoViðhengi/sfall
