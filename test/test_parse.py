@@ -5114,8 +5114,22 @@ def test_adjective_argument_score(r: Greynir) -> None:
     f = flat("Það er þess vegna mikilvægt að byrja vel.")
     assert "sþgf" not in f and "PP NP pfn_hk_et_ef /NP P fs_ef /P /PP" in f
     assert "S0-X" not in flat("Það er þess vegna sem ég styð hana.")
+    # 'þá' after 'enn' is the adverb ('ennþá')...
     assert "NP-PRD eo eo lo_sb_nf_et_kvk /NP-PRD" in flat("Hún er enn þá föst.")
     assert "NP-PRD eo eo no_et_nf_kk /NP-PRD" in flat("Hann er enn þá meðlimur.")
+    assert "NP-OBJ eo eo lo_þf_et_kvk no_et_þf_kvk" in flat(
+        "Þeir leggja enn þá meiri áherslu á vörnina."
+    )
+    # ...but not before a relative clause, or in 'enn þá tíð'
+    assert "fn_ft_þf_kk CP-REL C stt /C IP" in flat(
+        "Hún styður enn þá sem minna mega sín."
+    )
+    assert "NP-OBJ eo fn_ft_þf_kk CP-REL" in flat(
+        "Við þekkjum enn þá sem stóðu að þessu."
+    )
+    assert "NP-OBJ eo fn_et_þf_kvk no_et_þf_kvk /NP-OBJ" in flat(
+        "Ég man enn þá tíð þegar allt var lokað."
+    )
     f = flat("Það er eins gott að fara.")
     assert "sþgf" not in f and "NP-PRD eo lo_sb_nf_et_hk /NP-PRD" in f
     f = flat("Hann er því búinn að bæta metið.")
@@ -5131,6 +5145,9 @@ def test_adjective_argument_score(r: Greynir) -> None:
     ):
         f = flat(text)
         assert "sþgf" not in f and "PP P fs_þgf /P NP pfn_hk_et_þgf /NP /PP" in f
+    # ...and after a verb in the first person plural, 'við' is the subject
+    f = flat("Nú erum við því búin að ákveða þetta.")
+    assert "VP so_0_ft_p1 /VP NP-SUBJ pfn_ft_nf /NP-SUBJ NP-PRD eo lo_sb_ft_nf_hk" in f
     # 'þá' is not the noun 'þá' (a preference with '<<<<' in Prefs.conf)
     for text in (
         "Þá var komin ró á hlutina.",
