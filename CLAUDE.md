@@ -596,6 +596,54 @@ the repository; ask for the coverage study):
     to the fronted adverbial ("Á morgun, frídag verslunarmanna, er
     spáð ..."); "Hún tók þá ákvörðun að hætta" has "þá" as the adverb;
     "Hún taldi mig hlynntan Framsóknarflokknum" has no parse.
+- *"til stuðnings sjúklingum" and the prepositions of passive
+  participles* (December 2026, after 4.4.0): a noun in the genitive
+  after "til" that takes the one who benefits in the dative
+  (FsTilÞgf, which had three nouns and no score, so that the dative
+  became an object of a verb earlier in the sentence, or the sentence
+  did not parse). Two closed lists, from a census of 60,000 news
+  articles: FsTilÞgfOrð (+10: "til stuðnings", "til styrktar", "til
+  heiðurs", "til handa", "til höfuðs", "til varnar", "til verndar",
+  "til aðstoðar", "til grundvallar" and others), after which a form
+  that is both a dative and a genitive is a dative ("til stuðnings
+  Úkraínu"; the possessor reading ties with the rule at +8), and
+  FsTilÞgfEfOrð (+4: "til eflingar", "til tryggingar", "til
+  undirbúnings" ...), nouns that as often take the genitive of what
+  the action is directed at, after which such a form stays a genitive
+  ("til eflingar lögreglu") and only a clear dative is taken ("til
+  eflingar atvinnulífi"). The tree has the noun and its dative as one
+  noun phrase, as the gold standard does. Not in the lists: "til
+  viðbótar" and "til hliðar", where the dative is mostly the object of
+  the verb ("beita þrjár til viðbótar ofbeldi"). In the reducer, a
+  past participle has the prepositions of the verb with an accusative
+  object (`verb_prep_bonus()`: "gefinn til sjóðsins" as "gefa |þf /til
+  ef"; its terminal has no arguments, so only frames without an object
+  matched, and the phrase got the penalty). A sample of 2,157 sentences
+  with "til" and one of 50 such nouns went from 172 unparsed to 136,
+  and of the 245 with a clear dative after the noun, 220 have it in the
+  phrase (36 before). The news sample has 298 unparsed as before (64
+  trees change), the development set 230 (35 trees closer to the gold
+  standard, 7 further; F1 0.7473 to 0.7481). Left:
+  - "hafði sér til fulltingis Daníellu Weiss": the phrase is "sér til
+    fulltingis" and the name the object, but a name with the same form
+    in the accusative and the dative is taken into the phrase. A rule
+    for "sér til" + noun was tried: it fixed the plain cases, not those
+    with a relative clause on the name, and changed the shape of 25
+    trees that were right.
+  - "til heiðurs Jota á 20. mínútu" has "Jota á" as a name and the
+    noun "á", as "með Jota á 20. mínútu" has: an unknown name before
+    "á".
+  - A caseless name after "til" as the object of a verb, with "til"
+    as an adverb or a particle ("færi til NHS Lothian Charity", "mun
+    halda til Tórínó"; 3 of 5,000 news sentences). `til ao < fs` in
+    Prefs.conf was tried: it makes "til að" + infinitive a
+    prepositional phrase, which the gold standard has (7 trees closer,
+    3 further), but 11 of 66 sentences with "leggur til að ..." lost
+    the particle and the clause as the object. Not done.
+  - The verb's bonus still goes to every phrase with the preposition:
+    with the participles, "lögð fram tillaga ..., sem miðaði að því
+    að ná fram lausn fyrir félagið" hangs "fyrir félagið" on "lögð"
+    ("leggja e-ð fyrir e-n"). See *PP attachment, what is left*.
 - *Sentences that parse wrongly*: against the hand-corrected gold
   standard of GreynirCorpus (4,500 development trees; keep the 500 test
   trees for final figures), labelled bracket F1 is 0.75 and 73% of the

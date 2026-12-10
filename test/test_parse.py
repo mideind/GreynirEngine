@@ -5397,6 +5397,122 @@ def test_hvad_tha(r: Greynir) -> None:
 
 
 
+def test_til_with_dative(r: Greynir) -> None:
+    """'til stuðnings sjúklingum': a noun in the genitive after 'til' that
+    takes the one who benefits in the dative"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None
+        return s.tree.flat
+
+    # The dative is not an object of the verb of the main clause
+    assert (
+        "VP so_lhþt_sb_nf_et_kk /VP PP P fs_ef /P NP no_kk_ef_et "
+        "NP no_ft_þgf_kk p no_ft_þgf_kvk C st /C no_et_þgf_hk /NP /NP /PP "
+        "/VP /IP /CP-THT"
+        in flat(
+            "Hún bætti við að hluti ágóðans yrði gefinn til stuðnings "
+            "sjúklingum, fjölskyldum og starfsfólki."
+        )
+    )
+    for sent, phrase in (
+        (
+            "Tónleikar til styrktar fjölskyldunni verða haldnir á morgun.",
+            "NP-SUBJ no_ft_nf_kk PP P fs_ef /P NP no_kvk_ef_et "
+            "NP no_et_þgf_kvk /NP /NP /PP /NP-SUBJ",
+        ),
+        (
+            "Hann krafðist bóta til handa drengnum.",
+            "PP P fs_ef /P NP no_kvk_ef_ft NP no_et_þgf_kk /NP /NP /PP",
+        ),
+        (
+            "Skýrslan liggur til grundvallar frumvarpinu.",
+            "VP so_0_et_p3 /VP PP P fs_ef /P NP no_kk_ef_et "
+            "NP no_et_þgf_hk /NP /NP /PP",
+        ),
+        (
+            "Flokkurinn bauð fram til höfuðs Gunnari Smára.",
+            "PP P fs_ef /P NP no_hk_ef_et NP person_þgf_kk person_þgf_kk /NP /NP /PP",
+        ),
+        (
+            "Lögin voru sett til verndar fiskistofnum.",
+            "PP P fs_ef /P NP no_kvk_ef_et NP no_ft_þgf_kk /NP /NP /PP",
+        ),
+        # A form that is both a dative and a genitive is a dative here...
+        (
+            "Þeir mótmæltu til stuðnings Úkraínu.",
+            "PP P fs_ef /P NP no_kk_ef_et NP no_et_þgf_kvk /NP /NP /PP",
+        ),
+        # ...but a genitive after a noun that takes the genitive of what
+        # the action is directed at ('efling lögreglunnar')
+        (
+            "Margt hefur verið gert til eflingar lögreglu.",
+            "PP P fs_ef /P NP no_et_ef_kvk NP-POSS no_et_ef_kvk /NP-POSS /NP /PP",
+        ),
+        # Such a noun does take a form that can only be a dative
+        (
+            "Sjóðurinn var stofnaður til eflingar atvinnulífi í sveitum landsins.",
+            "PP P fs_ef /P NP no_kvk_ef_et NP no_et_þgf_hk PP P fs_þgf /P",
+        ),
+        # A genitive is still a possessor
+        (
+            "Þetta var gert til stuðnings ríkisstjórnarinnar.",
+            "PP P fs_ef /P NP no_et_ef_kk NP-POSS no_et_ef_kvk /NP-POSS /NP /PP",
+        ),
+        # The dative in front
+        (
+            "Hún nefndi dæmi máli sínu til stuðnings.",
+            "PP NP no_et_þgf_hk fn_et_þgf_hk /NP P fs_ef /P NP no_et_ef_kk /NP /PP",
+        ),
+        # A time phrase in the dative is not taken
+        (
+            "Hann kom til aðstoðar tveimur dögum síðar.",
+            "PP P fs_ef /P NP no_et_ef_kvk /NP /PP ADVP-DATE-REL "
+            "NP to_þgf_ft_kk no_kk_þgf_ft /NP ao /ADVP-DATE-REL",
+        ),
+    ):
+        assert phrase in flat(sent), sent
+
+
+def test_preposition_of_passive_participle(r: Greynir) -> None:
+    """A past participle in the passive has the prepositions of the
+    transitive verb: 'gefinn til' as 'gefa e-ð til e-s'"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None
+        return s.tree.flat
+
+    # The name is not an object of 'bætti', with 'til' left behind as an adverb
+    assert (
+        "VP so_0_et_p3 /VP PP P fs_nh /P CP-THT C st /C IP NP-SUBJ no_et_nf_kk "
+        "NP-POSS no_et_ef_kk /NP-POSS /NP-SUBJ VP VP-AUX so_et_p3 /VP-AUX "
+        "VP so_lhþt_sb_nf_et_kk /VP PP P fs_ef /P NP entity entity entity /NP /PP"
+        in flat("Hún bætti við að hluti ágóðans yrði gefinn til NHS Lothian Charity.")
+    )
+    # The sentence that this came from: three phrases on the participle
+    assert (
+        "VP so_lhþt_sb_nf_et_kk /VP PP P fs_ef /P NP entity entity entity /NP /PP "
+        "PP P ao fs_ef /P NP NP-PREFIX sérnafn /NP-PREFIX no_et_ef_hk /NP /PP "
+        "PP P fs_ef /P NP no_kk_ef_et NP no_ft_þgf_kk p no_ft_þgf_kvk C st /C "
+        "no_et_þgf_hk /NP /NP /PP /VP /IP /CP-THT"
+        in flat(
+            "Uppboðshúsið bætti við að hluti ágóðans yrði gefinn til NHS Lothian "
+            "Charity fyrir hönd Royal Edinburgh-sjúkrahússins til stuðnings "
+            "sjúklingum, fjölskyldum og starfsfólki."
+        )
+    )
+    # In a simple sentence
+    assert "VP so_lhþt_sb_nf_et_kk /VP PP P fs_ef /P NP no_et_ef_kk /NP /PP" in flat(
+        "Ágóðinn var gefinn til sjóðsins."
+    )
+    # A verb that takes 'til' as a particle before a clause keeps it
+    assert "VP so_1_þf_et_p3 /VP ao CP-THT-OBJ C st /C IP" in flat(
+        "Hann lagði til að fundinum yrði frestað."
+    )
+
+
 def test_adjective_predicates_pragmas() -> None:
     """$score() and $error() cannot be combined in AdjectivePredicates.conf,
     in either order"""

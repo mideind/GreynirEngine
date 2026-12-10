@@ -212,6 +212,8 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     "GagnkvæmtFornafn": "NP",
     "GagnkvæmtAnnar": "NP",
     "NlGagnkvæmtEftirFs": "NP",  # (við) hvorn annan
+    "NlTilÞgf": "NP",  # (til) stuðnings sjúklingum
+    "NlTilÞgfEf": "NP",  # (til) eflingar atvinnulífi
     "EfLiður": "NP-POSS",
     "EfLiðurForskeyti": "NP-POSS",
     "EfLiðurMagn": "NP-POSS",
