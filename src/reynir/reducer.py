@@ -629,6 +629,16 @@ class ParseForestReducer:
             # If the verb clicks with the given preposition in the
             # given case, give a healthy bonus
             return _VERB_PREP_BONUS
+        if (
+            not verb_terminal.verb_cases
+            and verb_terminal.has_variant("lhþt")
+            and VerbFrame.matches_preposition(verb + "_þf", prep_with_case)
+        ):
+            # A past participle has no arguments in its terminal, but the
+            # subject of a passive is the object of the active verb:
+            # '(ágóðinn var) gefinn til sjóðsins' has the preposition
+            # of 'gefa |þf /til ef'
+            return _VERB_PREP_BONUS
         # If no match, discourage
         return _VERB_PREP_PENALTY
 

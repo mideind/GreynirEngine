@@ -5397,6 +5397,215 @@ def test_hvad_tha(r: Greynir) -> None:
 
 
 
+def test_til_with_dative(r: Greynir) -> None:
+    """'til stuðnings sjúklingum': a noun in the genitive after 'til' that
+    takes the one who benefits in the dative"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None
+        return s.tree.flat
+
+    # The dative is not an object of the verb of the main clause
+    assert (
+        "VP so_lhþt_sb_nf_et_kk /VP PP P fs_ef /P NP no_kk_ef_et "
+        "NP no_ft_þgf_kk p no_ft_þgf_kvk C st /C no_et_þgf_hk /NP /NP /PP "
+        "/VP /IP /CP-THT"
+        in flat(
+            "Hún bætti við að hluti ágóðans yrði gefinn til stuðnings "
+            "sjúklingum, fjölskyldum og starfsfólki."
+        )
+    )
+    for sent, phrase in (
+        (
+            "Tónleikar til styrktar fjölskyldunni verða haldnir á morgun.",
+            "NP-SUBJ no_ft_nf_kk PP P fs_ef /P NP no_kvk_ef_et "
+            "NP no_et_þgf_kvk /NP /NP /PP /NP-SUBJ",
+        ),
+        (
+            "Hann krafðist bóta til handa drengnum.",
+            "PP P fs_ef /P NP no_kvk_ef_ft NP no_et_þgf_kk /NP /NP /PP",
+        ),
+        (
+            "Skýrslan liggur til grundvallar frumvarpinu.",
+            "VP so_0_et_p3 /VP PP P fs_ef /P NP no_kk_ef_et "
+            "NP no_et_þgf_hk /NP /NP /PP",
+        ),
+        (
+            "Flokkurinn bauð fram til höfuðs Gunnari Smára.",
+            "PP P fs_ef /P NP no_hk_ef_et NP person_þgf_kk person_þgf_kk /NP /NP /PP",
+        ),
+        (
+            "Lögin voru sett til verndar fiskistofnum.",
+            "PP P fs_ef /P NP no_kvk_ef_et NP no_ft_þgf_kk /NP /NP /PP",
+        ),
+        # A form that is both a dative and a genitive is a dative here...
+        (
+            "Þeir mótmæltu til stuðnings Úkraínu.",
+            "PP P fs_ef /P NP no_kk_ef_et NP no_et_þgf_kvk /NP /NP /PP",
+        ),
+        # ...but a genitive after a noun that takes the genitive of what
+        # the action is directed at ('efling lögreglunnar')
+        (
+            "Margt hefur verið gert til eflingar lögreglu.",
+            "PP P fs_ef /P NP no_et_ef_kvk NP-POSS no_et_ef_kvk /NP-POSS /NP /PP",
+        ),
+        # Such a noun does take a form that can only be a dative
+        (
+            "Sjóðurinn var stofnaður til eflingar atvinnulífi í sveitum landsins.",
+            "PP P fs_ef /P NP no_kvk_ef_et NP no_et_þgf_hk PP P fs_þgf /P",
+        ),
+        # A genitive is still a possessor
+        (
+            "Þetta var gert til stuðnings ríkisstjórnarinnar.",
+            "PP P fs_ef /P NP no_et_ef_kk NP-POSS no_et_ef_kvk /NP-POSS /NP /PP",
+        ),
+        # The dative in front
+        (
+            "Hún nefndi dæmi máli sínu til stuðnings.",
+            "PP NP no_et_þgf_hk fn_et_þgf_hk /NP P fs_ef /P NP no_et_ef_kk /NP /PP",
+        ),
+        # A time phrase in the dative is not taken
+        (
+            "Hann kom til aðstoðar tveimur dögum síðar.",
+            "PP P fs_ef /P NP no_et_ef_kvk /NP /PP ADVP-DATE-REL "
+            "NP to_þgf_ft_kk no_kk_þgf_ft /NP ao /ADVP-DATE-REL",
+        ),
+    ):
+        assert phrase in flat(sent), sent
+
+
+def test_preposition_of_passive_participle(r: Greynir) -> None:
+    """A past participle in the passive has the prepositions of the
+    transitive verb: 'gefinn til' as 'gefa e-ð til e-s'"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None
+        return s.tree.flat
+
+    # The name is not an object of 'bætti', with 'til' left behind as an adverb
+    assert (
+        "VP so_0_et_p3 /VP PP P fs_nh /P CP-THT C st /C IP NP-SUBJ no_et_nf_kk "
+        "NP-POSS no_et_ef_kk /NP-POSS /NP-SUBJ VP VP-AUX so_et_p3 /VP-AUX "
+        "VP so_lhþt_sb_nf_et_kk /VP PP P fs_ef /P NP entity entity entity /NP /PP"
+        in flat("Hún bætti við að hluti ágóðans yrði gefinn til NHS Lothian Charity.")
+    )
+    # The sentence that this came from: three phrases on the participle
+    assert (
+        "VP so_lhþt_sb_nf_et_kk /VP PP P fs_ef /P NP entity entity entity /NP /PP "
+        "PP P ao fs_ef /P NP NP-PREFIX sérnafn /NP-PREFIX no_et_ef_hk /NP /PP "
+        "PP P fs_ef /P NP no_kk_ef_et NP no_ft_þgf_kk p no_ft_þgf_kvk C st /C "
+        "no_et_þgf_hk /NP /NP /PP /VP /IP /CP-THT"
+        in flat(
+            "Uppboðshúsið bætti við að hluti ágóðans yrði gefinn til NHS Lothian "
+            "Charity fyrir hönd Royal Edinburgh-sjúkrahússins til stuðnings "
+            "sjúklingum, fjölskyldum og starfsfólki."
+        )
+    )
+    # In a simple sentence
+    assert "VP so_lhþt_sb_nf_et_kk /VP PP P fs_ef /P NP no_et_ef_kk /NP /PP" in flat(
+        "Ágóðinn var gefinn til sjóðsins."
+    )
+    # A verb that takes 'til' as a particle before a clause keeps it
+    assert "VP so_1_þf_et_p3 /VP ao CP-THT-OBJ C st /C IP" in flat(
+        "Hann lagði til að fundinum yrði frestað."
+    )
+
+
+def test_imperative_with_adverb_or_clause(r: Greynir) -> None:
+    """'Vinsamlegast lokaðu dyrunum', and an imperative after a fronted
+    adverbial clause: 'Ef þú ert í vafa, hafðu samband'"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None, text
+        return s.tree.flat
+
+    for sent, phrase in (
+        (
+            "Vinsamlegast lokaðu dyrunum.",
+            "IP VP ao VP so_1_þgf_bh /VP NP-OBJ no_ft_þgf_kvk /NP-OBJ /VP /IP",
+        ),
+        (
+            "Vinsamlegast bittu hana fast.",
+            "IP VP ao VP so_1_þf_bh /VP NP-OBJ pfn_kvk_et_þf /NP-OBJ "
+            "ADVP ao /ADVP /VP /IP",
+        ),
+        (
+            "Vinsamlega hafið samband við okkur.",
+            "IP VP ao VP so_1_þf_bh /VP NP-OBJ no_et_þf_hk",
+        ),
+        (
+            "Vinsamlegast athugið að lokað er á morgun.",
+            "IP VP ao VP so_1_þf_bh /VP CP-THT-OBJ C st /C IP",
+        ),
+        # After a clause and a comma; the adverb belongs to the imperative
+        (
+            "Ef þú ert í vafa, vinsamlegast hafðu samband við okkur.",
+            "PP P fs_þgf /P NP no_et_þgf_kk /NP /PP /VP /IP /CP-ADV-COND p "
+            "VP ao VP so_1_þf_bh /VP NP-OBJ no_et_þf_hk",
+        ),
+        (
+            "Þegar klukkan hringir, opnaðu augun hægt.",
+            "S-MAIN IP CP-ADV-TEMP C st /C IP NP-SUBJ no_et_nf_kvk /NP-SUBJ "
+            "VP so_0_et_p3 /VP /IP /CP-ADV-TEMP p VP VP so_1_þf_bh /VP "
+            "NP-OBJ no_ft_þf_hk /NP-OBJ ADVP ao /ADVP /VP /IP /S-MAIN",
+        ),
+        (
+            "Ef þú ert í efa, þá lofaðu mér því.",
+            "/CP-ADV-COND p ao VP VP so_2_þgf_þgf_bh /VP NP-IOBJ pfn_et_þgf /NP-IOBJ",
+        ),
+        # Without a comma, after the adverb only
+        (
+            "Ef þið komið endilega látið okkur vita.",
+            "VP so_0_ft_p2 /VP /IP /CP-ADV-COND VP ao VP so_bh /VP "
+            "NP-OBJ pfn_ft_þf /NP-OBJ VP so_0_nh /VP /VP /IP",
+        ),
+        # The adverb elsewhere is as it was
+        (
+            "Þeir eru vinsamlegast beðnir að fylla út eyðublað.",
+            "VP-AUX so_ft_p3 /VP-AUX NP-PRD eo lo_sb_nf_ft_kk /NP-PRD IP-INF",
+        ),
+    ):
+        assert phrase in flat(sent), sent
+
+    # A form that can be an imperative in the plural is not one after a clause
+    # without a comma
+    assert "_bh" not in flat(
+        "Mótmælt var við fangelsið, þar sem forsetanum er haldið föngnum."
+    )
+
+
+def test_endurraesa(r: Greynir) -> None:
+    """The verb 'endurræsa' takes an object, or none"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None, text
+        return s.tree.flat
+
+    for sent, phrase in (
+        (
+            "Endurræstu tölvuna.",
+            "IP VP VP so_1_þf_bh /VP NP-OBJ no_et_þf_kvk /NP-OBJ /VP /IP",
+        ),
+        (
+            "Hann endurræsti tölvuna í gær.",
+            "VP VP so_1_þf_et_p3 /VP NP-OBJ no_et_þf_kvk /NP-OBJ",
+        ),
+        # The object stays with the verb where the bare frame also fits
+        (
+            "Það er ástæða til að endurræsa þetta samband.",
+            "IP-INF TO nhm /TO VP VP so_1_þf_nh /VP "
+            "NP-OBJ fn_et_þf_hk no_et_þf_hk /NP-OBJ /VP /IP-INF",
+        ),
+        ("Nú þarf að endurræsa.", "TO nhm /TO VP so_0_nh /VP"),
+        ("Tölvan endurræstist.", "NP-SUBJ no_et_nf_kvk /NP-SUBJ VP so_0_et_p3 /VP"),
+    ):
+        assert phrase in flat(sent), sent
+
+
 def test_adjective_predicates_pragmas() -> None:
     """$score() and $error() cannot be combined in AdjectivePredicates.conf,
     in either order"""

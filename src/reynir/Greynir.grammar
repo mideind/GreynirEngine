@@ -512,6 +512,14 @@ SpurnarFrumlag/tala/kyn →
 
 AtvSetning →
     Atvikssetning ","? "þá:ao"? SetningForskeyti? SagnHluti/tala/pers/kyn Upptalning/tala? KommaAtvikssetning?
+    # 'Ef þú ert í vafa, [þá] [vinsamlegast] hafðu samband við okkur'
+    | Atvikssetning "," "þá:ao"? BhSetning
+    # 'Ef þið komið endilega látið okkur vita'
+    # Án kommu og atviksorðs er orðmynd sem getur verið boðháttur í fleirtölu
+    # ('haldið', 'verið') eða hvatning í fyrstu persónu ('herðum', 'snúum')
+    # sjaldnast boðháttur á eftir atvikssetningu ('þar sem honum er haldið
+    # föngnum', 'þótt þeir hafi verið leiðinlegir')
+    | Atvikssetning BhSetningMeðAtv
 
 $score(+12) AtvSetning
 
@@ -1408,7 +1416,7 @@ SetningSoSagnliður →
         NlBeintAndlag/fall AtvFsAuka?
 
     # [Endilega] farðu [galvaskur] að sækja kaffi strax
-    | BhAtviksliður? Sögn_bh SögnFrh_bh?
+    | BhSetning
 
     # Má með sanni segja (að þeir hafi sloppið með skrekkinn)
     | SagnHlutiMegiSkuli
@@ -1424,7 +1432,20 @@ SetningSoSagnliður →
 
 
 # Atviksorð leyfileg á undan boðháttarsetningu
-BhAtviksliður → "endilega:ao"
+BhSetning →
+    Sögn_bh SögnFrh_bh?
+    | BhSetningMeðAtv
+
+BhSetningMeðAtv →
+    BhAtviksliður Sögn_bh SögnFrh_bh?
+
+# 'Endilega komdu', 'Vinsamlegast lokaðu dyrunum'
+BhAtviksliður →
+    "endilega:ao" | "vinsamlegast:ao" | "vinsamlega:ao"
+
+# Atviksorðið á við boðháttinn, ekki setninguna á undan
+# ('Ef þú ert í vafa, vinsamlegast hafðu samband')
+$score(+8) BhAtviksliður
 
 # Hér eru setningargerðir sem byrja á sagnlið, innifela
 # falið 3p. et. frumlag og geta þar af leiðandi staðið
@@ -7180,11 +7201,48 @@ FsAðBaki →
 
 $score(+4) FsAðBaki
 
+# 'til stuðnings sjúklingum', 'til heiðurs Páli', 'til styrktar börnum',
+# 'til handa öldruðum', '(liggja) til grundvallar frumvarpinu':
+# nafnorð í eignarfalli sem tekur með sér þágufallslið, þann sem
+# nýtur eða geldur. Í öfugri röð ('máli sínu til stuðnings') er
+# liðurinn FsÞgfTilEf.
 FsTilÞgf →
-    'til:fs'_ef FsTilÞgfOrð Nl_þgf # 'til stuðnings/heiðurs Páli'
+    'til:fs'_ef NlTilÞgf
+    | 'til:fs'_ef NlTilÞgfEf
 
+NlTilÞgf →
+    FsTilÞgfOrð Nl_þgf
+
+NlTilÞgfEf →
+    FsTilÞgfEfOrð Nl_þgf
+
+# Lokaðir listar: á eftir öðrum nafnorðum er þágufallsliður oftast andlag
+# sagnar ('beita þrjár til viðbótar ofbeldi', 'víkja til hliðar ákvæðum
+# laga') eða tímaliður ('kom til starfa tveimur dögum síðar')
 FsTilÞgfOrð →
-    'stuðningur:kk'_ef_et | 'heiður:kk'_ef_et | 'háðung:kvk'_ef_et
+    'stuðningur:kk'_ef_et | 'styrkt:kvk'_ef_et | 'heiður:kk'_ef_et
+    | 'háðung:kvk'_ef_et | 'skömm:kvk'_ef_et | 'dýrð:kvk'_ef_et
+    | 'vörn:kvk'_ef_et | 'vernd:kvk'_ef_et | 'aðstoð:kvk'_ef_et
+    | 'hjálp:kvk'_ef_et | 'björg:kvk'_ef_et | 'fulltingi:hk'_ef_et
+    | 'liðsinni:hk'_ef_et | 'framdráttur:kk'_ef_et | 'hagsbót:kvk'_ef_ft
+    | 'heill:kvk'_ef_ft | 'trafali:kk'_ef_et | 'höfuð:hk'_ef_et
+    | 'hönd:kvk'_ef_ft | 'grundvöllur:kk'_ef_et | 'frádráttur:kk'_ef_et
+
+# Nafnorð sem taka ekki síður með sér eignarfall þess sem verknaðurinn
+# beinist að ('til eflingar lögreglunnar', 'til undirbúnings fundarins')
+FsTilÞgfEfOrð →
+    'efling:kvk'_ef_et | 'trygging:kvk'_ef_et | 'staðfesting:kvk'_ef_et
+    | 'undirbúningur:kk'_ef_et | 'lausn:kvk'_ef_et | 'úrlausn:kvk'_ef_et
+    | 'þynging:kvk'_ef_et | 'samræmi:hk'_ef_et | 'fylgd:kvk'_ef_et
+
+# Þágufallsliðurinn er annars lesinn sem andlag sagnar framar í
+# setningunni ('bætti við að ágóðinn yrði gefinn til stuðnings sjúklingum').
+# Orðmynd sem getur verið hvort heldur þágufall eða eignarfall er þágufall
+# á eftir orðum fyrri listans ('til stuðnings Úkraínu': eignarfallseinkunnin
+# stendur jafnfætis þessari reglu við +8) en eignarfall á eftir orðum hins
+# síðari ('til eflingar lögreglu', 'til tryggingar greiðslu lánsins').
+$score(+10) NlTilÞgf
+$score(+4) NlTilÞgfEf
 
 # að fjárhæð [rúmlega] 10 milljónir króna
 
