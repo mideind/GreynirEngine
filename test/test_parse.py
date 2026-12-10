@@ -5513,6 +5513,99 @@ def test_preposition_of_passive_participle(r: Greynir) -> None:
     )
 
 
+def test_imperative_with_adverb_or_clause(r: Greynir) -> None:
+    """'Vinsamlegast lokaðu dyrunum', and an imperative after a fronted
+    adverbial clause: 'Ef þú ert í vafa, hafðu samband'"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None, text
+        return s.tree.flat
+
+    for sent, phrase in (
+        (
+            "Vinsamlegast lokaðu dyrunum.",
+            "IP VP ao VP so_1_þgf_bh /VP NP-OBJ no_ft_þgf_kvk /NP-OBJ /VP /IP",
+        ),
+        (
+            "Vinsamlegast bittu hana fast.",
+            "IP VP ao VP so_1_þf_bh /VP NP-OBJ pfn_kvk_et_þf /NP-OBJ "
+            "ADVP ao /ADVP /VP /IP",
+        ),
+        (
+            "Vinsamlega hafið samband við okkur.",
+            "IP VP ao VP so_1_þf_bh /VP NP-OBJ no_et_þf_hk",
+        ),
+        (
+            "Vinsamlegast athugið að lokað er á morgun.",
+            "IP VP ao VP so_1_þf_bh /VP CP-THT-OBJ C st /C IP",
+        ),
+        # After a clause and a comma; the adverb belongs to the imperative
+        (
+            "Ef þú ert í vafa, vinsamlegast hafðu samband við okkur.",
+            "PP P fs_þgf /P NP no_et_þgf_kk /NP /PP /VP /IP /CP-ADV-COND p "
+            "VP ao VP so_1_þf_bh /VP NP-OBJ no_et_þf_hk",
+        ),
+        (
+            "Þegar klukkan hringir, opnaðu augun hægt.",
+            "S-MAIN IP CP-ADV-TEMP C st /C IP NP-SUBJ no_et_nf_kvk /NP-SUBJ "
+            "VP so_0_et_p3 /VP /IP /CP-ADV-TEMP p VP VP so_1_þf_bh /VP "
+            "NP-OBJ no_ft_þf_hk /NP-OBJ ADVP ao /ADVP /VP /IP /S-MAIN",
+        ),
+        (
+            "Ef þú ert í efa, þá lofaðu mér því.",
+            "/CP-ADV-COND p ao VP VP so_2_þgf_þgf_bh /VP NP-IOBJ pfn_et_þgf /NP-IOBJ",
+        ),
+        # Without a comma, after the adverb only
+        (
+            "Ef þið komið endilega látið okkur vita.",
+            "VP so_0_ft_p2 /VP /IP /CP-ADV-COND VP ao VP so_bh /VP "
+            "NP-OBJ pfn_ft_þf /NP-OBJ VP so_0_nh /VP /VP /IP",
+        ),
+        # The adverb elsewhere is as it was
+        (
+            "Þeir eru vinsamlegast beðnir að fylla út eyðublað.",
+            "VP-AUX so_ft_p3 /VP-AUX NP-PRD eo lo_sb_nf_ft_kk /NP-PRD IP-INF",
+        ),
+    ):
+        assert phrase in flat(sent), sent
+
+    # A form that can be an imperative in the plural is not one after a clause
+    # without a comma
+    assert "_bh" not in flat(
+        "Mótmælt var við fangelsið, þar sem forsetanum er haldið föngnum."
+    )
+
+
+def test_endurraesa(r: Greynir) -> None:
+    """The verb 'endurræsa' takes an object, or none"""
+
+    def flat(text: str) -> str:
+        s = r.parse_single(text)
+        assert s is not None and s.tree is not None, text
+        return s.tree.flat
+
+    for sent, phrase in (
+        (
+            "Endurræstu tölvuna.",
+            "IP VP VP so_1_þf_bh /VP NP-OBJ no_et_þf_kvk /NP-OBJ /VP /IP",
+        ),
+        (
+            "Hann endurræsti tölvuna í gær.",
+            "VP VP so_1_þf_et_p3 /VP NP-OBJ no_et_þf_kvk /NP-OBJ",
+        ),
+        # The object stays with the verb where the bare frame also fits
+        (
+            "Það er ástæða til að endurræsa þetta samband.",
+            "IP-INF TO nhm /TO VP VP so_1_þf_nh /VP "
+            "NP-OBJ fn_et_þf_hk no_et_þf_hk /NP-OBJ /VP /IP-INF",
+        ),
+        ("Nú þarf að endurræsa.", "TO nhm /TO VP so_0_nh /VP"),
+        ("Tölvan endurræstist.", "NP-SUBJ no_et_nf_kvk /NP-SUBJ VP so_0_et_p3 /VP"),
+    ):
+        assert phrase in flat(sent), sent
+
+
 def test_adjective_predicates_pragmas() -> None:
     """$score() and $error() cannot be combined in AdjectivePredicates.conf,
     in either order"""

@@ -644,6 +644,54 @@ the repository; ask for the coverage study):
     with the participles, "lögð fram tillaga ..., sem miðaði að því
     að ná fram lausn fyrir félagið" hangs "fyrir félagið" on "lögð"
     ("leggja e-ð fyrir e-n"). See *PP attachment, what is left*.
+- *Imperatives: "vinsamlegast", a clause in front, and "endurræsa"*
+  (December 2026, after 4.4.0; from GreynirCorrect, where "Vinsamlegast
+  lokaðu dyrunum" got E001 and "Endurræstu tölvuna" the suggestion
+  "Endurreistu"). The adverb before an imperative was "endilega" only
+  (BhAtviksliður): "vinsamlegast" and "vinsamlega" are there now, with
+  +8, so that the adverb is not the end of a clause before it. An
+  imperative can follow an adverbial clause ("Ef þú ert í vafa, [þá]
+  hafðu samband", "Þegar klukkan hringir, opnaðu augun": AtvSetning),
+  but only after a comma or with the adverb ("Ef þið komið endilega
+  látið okkur vita"). Without either, a form that can be an imperative
+  in the plural or the first person plural was read as one in three of
+  5,000 news sentences and two of the development set ("þar sem
+  forsetanum er haldið föngnum", "því hvílir mikið á herðum
+  veðurfræðinga", "þótt þeir hafi verið leiðinlegir"); a penalty of 20
+  on that reading was not enough. "endurræsa" was not in Verbs.conf: it
+  has an accusative frame, and a bare one with -8 ("þá þarf að
+  endurræsa"; at -4 the bare frame took the infinitive from its object
+  in "ástæða til að endurræsa þetta samband"). A sample of 606 news
+  sentences with these words went from 100 unparsed to 56
+  ("vinsamlegast" 43 of 145 to 14, "endurræsa" 11 of 33 to 2), and one
+  of 1,170 sentences with a singular imperative from 284 to 261; the
+  news sample and the development set have no tree changed. Left, by
+  what the 261 show (imperatives fail four times as often as news
+  sentences in general: the rules for them, Sögn_bh and BhBotn, are a
+  small grammar of their own beside that of other verb phrases):
+  - No comma after the clause ("Ef þú ert ekki viss skoðaðu salernið",
+    seven of the sample). The singular forms with "-ðu" are not
+    ambiguous, but the terminals of imperatives with an object have no
+    number (`so_1_þf_bh`, where those without have: `so_0_bh_et`), so a
+    rule cannot ask for the singular. Giving Sögn_1_bh and Sögn_2_bh
+    the variant /tala would allow it, and changes the names of those
+    terminals in the trees.
+  - A word before the imperative that is not one of the three adverbs:
+    "svo" and "þannig" after a statement ("..., svo taktu stökkið"),
+    "bara" ("Bara haltu áfram"), a prepositional phrase ("Í hlaupinu
+    sjálfu notaðu orkugel"), "Vinsamlegast," with a comma.
+  - "Láttu þér líða vel", "Láttu í þér heyra", "láttu mýkjast": "láta"
+    with a dative, a phrase or nothing before the infinitive.
+  - The one addressed, after the imperative ("Komdu hingað, Jón" has no
+    parse) or before it ("Jón, komdu hingað" is a heading with a
+    sentence inside).
+  - A phrase of the verb after its object where the phrase cannot
+    belong to the object ("Sendið póst á okkur til að bóka" has no
+    parse; with "Sendu" it has the noun "senda").
+  - "Vinsamlegast ekki reykja hér" (an infinitive) is a heading;
+    "Reyndu aftur seinna" has "aftur seinna" as a predicate.
+  - "Svo er þetta alltaf presenterað, fyrirgefðu íslenskuna, ..." now
+    has "svo" as the conjunction of a clause before the imperative.
 - *Sentences that parse wrongly*: against the hand-corrected gold
   standard of GreynirCorpus (4,500 development trees; keep the 500 test
   trees for final figures), labelled bracket F1 is 0.75 and 73% of the

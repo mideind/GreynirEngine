@@ -289,6 +289,8 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     "Andlagssagnliður": "VP",
     "ÓpSagnliður": "VP",
     "SetningSoSagnliður": "VP",
+    "BhSetning": "VP",  # Lokaðu dyrunum
+    "BhSetningMeðAtv": "VP",  # Vinsamlegast lokaðu dyrunum
     "SetningSoÞaðSagnliður": "VP",
     "NhSögnAtv": "VP",
     "Segir": "VP",
