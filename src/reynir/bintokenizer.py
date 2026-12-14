@@ -84,7 +84,7 @@ from .settings import (
     DisallowedNames,
     NamePreferences,
 )
-from .bindb import GreynirBin
+from .bindb import GreynirBin, fl_in
 
 
 class TokenDict(TypedDict, total=False):
@@ -1156,10 +1156,23 @@ def _stems(
         return None
     # Set up the names we're not going to allow
     dstems = DisallowedNames.STEMS if given_name else {}
-    # Look through the token meanings
+    # Look through the token meanings. An entry that is in another
+    # category as well ('gæl,ism', 'hetja,ism') counts as a name, unless
+    # the word has an entry in the same case that is solely in the given
+    # categories: 'Siggi' is a name, also in '(við) Sigga', but 'Eir' is
+    # the feminine name, not the masculine one of the sagas as well.
+    plain_cases = {
+        case(m.beyging, default="-") for m in tok.meanings if m.fl in categories
+    }
     result: List[PersonNameTuple] = []
     for m in tok.meanings:
-        if m.fl in categories and ("ET" in m.beyging or m.beyging == "-"):
+        if (
+            m.fl in categories
+            or (
+                fl_in(m.fl, categories)
+                and case(m.beyging, default="-") not in plain_cases
+            )
+        ) and ("ET" in m.beyging or m.beyging == "-"):
             # If this is a given name, we cut out name forms
             # that are frequently ambiguous and wrong,
             # i.e. "Frá" as accusative of the name "Frár",
@@ -1179,7 +1192,7 @@ def _has_category(tok: Tok, categories: FrozenSet[str]) -> bool:
     with any of the given categories"""
     if tok.kind != TOK.WORD or not tok.val:
         return False
-    return any(m.fl in categories for m in tok.meanings)
+    return any(fl_in(m.fl, categories) for m in tok.meanings)
 
 
 def _has_other_meaning(tok: Tok, categories: FrozenSet[str]) -> bool:
@@ -1188,7 +1201,7 @@ def _has_other_meaning(tok: Tok, categories: FrozenSet[str]) -> bool:
     if tok.kind != TOK.WORD or not tok.val:
         return True
     # Return True if there is a different meaning, not a given name
-    return any(m.fl not in categories for m in tok.meanings)
+    return any(not fl_in(m.fl, categories) for m in tok.meanings)
 
 
 # Check for person names

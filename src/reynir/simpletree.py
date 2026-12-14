@@ -243,6 +243,7 @@ _DEFAULT_NT_MAP: NonterminalMap = {
     "NlSagnfylling": "NP-PRD",
     # "SögnErLoBotn": "NP-PRD",  # Show '(Hann er) góður / 18 ára' as a predicate argument
     "LoTengtSögn": "NP-PRD",
+    "VartLo": "NP-PRD",  # '(Skjálftans varð) vart'
     "LoÞgfNh": "NP-PRD",  # '(Mér er) frjálst (að reykja utandyra)'
     "LoÞgfNhAlgeng": "NP-PRD",  # '(Mér er) ómögulegt (að sjá það)'
     "Aldur": "NP-AGE",

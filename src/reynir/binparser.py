@@ -98,6 +98,7 @@ from .grammar import (
     GrammarError,
 )
 from .baseparser import Base_Parser
+from .bindb import fl_in
 from .bintokenizer import (
     choose_full_name,
     HYPHEN,
@@ -398,7 +399,7 @@ class WordMatchers:
         # Note: we allow street names as well as place names ('örn')
         # since some street names are also place names, such as 'Einarsnes',
         # and place names tend to have priority in BÍN.
-        if m.fl not in {"göt", "örn", "bær", "þor"}:
+        if not fl_in(m.fl, _PLACE_FL):
             # Not a street name or place name
             # (götuheiti, örnefni, bæir, þorp)
             return False
@@ -1018,13 +1019,33 @@ class BIN_Token(Token):
         return verb if verb.endswith("st") else verb + "st"
 
     @classmethod
+    def subject_verb(cls, verb: str, form: str) -> str:
+        """Return the verb whose entry in the [verb_subjects] section of
+        Verbs.conf decides the subject of the given form of the lemma"""
+        # The middle voice is a verb of its own in this respect: 'honum
+        # tókst þetta' is 'takast' with a dative subject, while 'taka' has
+        # none, and 'mér býður við þessu' ('bjóða') says nothing of
+        # 'honum bauðst starf' ('bjóðast'). The past participle keeps the
+        # entry of the lemma ('subject = lhþt').
+        if "MM" in form and "LHÞT" not in form:
+            return cls.mm_verb_stem(verb)
+        return verb
+
+    @classmethod
     def verb_is_strictly_impersonal(cls, verb: str, form: str) -> bool:
         """Return True if the given verb is strictly impersonal,
         i.e. never appears with a nominative subject"""
         # This is overridden in reynir_correct.errfinder
         # Note that we don't need to check the form for "OP" here,
         # since that check is done in the _RESTRICTIVE_VARIANTS loop.
-        return VerbSubjects.is_strictly_impersonal(verb)
+        if not VerbSubjects.is_strictly_impersonal(verb):
+            return False
+        if "MM" in form and not verb.endswith("st"):
+            # The middle voice of an impersonal verb is a verb of its own,
+            # which has a nominative subject unless it is listed as well:
+            # 'mig undrar þetta' but 'ég undrast þetta'
+            return VerbSubjects.is_strictly_impersonal(verb + "st")
+        return True
 
     @classmethod
     def verb_cannot_be_impersonal(cls, verb: str, form: str) -> bool:
@@ -1078,6 +1099,7 @@ class BIN_Token(Token):
             form_lh = "LHÞT" in form
             if terminal.is_lh:
                 return form_lh and cls.verb_subject_matches(verb, "lhþt")
+            subj_verb = cls.subject_verb(verb, form)
             # Don't allow the past participle unless explicitly requested in terminal
             if form_lh:
                 return False
@@ -1087,7 +1109,7 @@ class BIN_Token(Token):
                 # subject list in Verbs.conf
                 if terminal.is_sagnb != form_sagnb:
                     return False
-                return cls.verb_subject_matches(verb, "none")
+                return cls.verb_subject_matches(subj_verb, "none")
             if form_sagnb and not terminal.is_sagnb:
                 # For regular subj, we don't allow supine (sagnbót)
                 # ('langað', 'þótt')
@@ -1113,13 +1135,17 @@ class BIN_Token(Token):
                     return False
                 # Check whether the verb allows a single argument
                 # in the case indicated in the terminal (second variant,
-                # immediately following the nargs)
-                key = verb + "_" + terminal.variant(1)
+                # immediately following the nargs). As below, a middle
+                # voice form has the frames of the middle voice verb:
+                # 'honum bauðst starf' is 'bjóðast' with a nominative,
+                # not 'bjóða' with an accusative
+                frame_verb = cls.mm_verb_stem(verb) if "MM" in form else verb
+                key = frame_verb + "_" + terminal.variant(1)
                 if not cls.verb_matches_arguments(key):
                     return False
             # Finally, make sure that the subject case (which is always
             # in the last variant) matches the terminal
-            return cls.verb_subject_matches(verb, terminal.variant(-1))
+            return cls.verb_subject_matches(subj_verb, terminal.variant(-1))
 
         # Not a _subj terminal: no match of strictly impersonal verbs
         # Note that this is overridden in greynir_correct to
@@ -3144,7 +3170,9 @@ def _verb_profile(
     * a bit for each argument case combination in table.cases, set if
       the verb can take arguments in those cases (the verb being the
       middle voice form of the lemma, if the inflection is middle voice);
-    * the same for the lemma itself, irrespective of voice;
+    * the same, as a subj terminal with an argument asks about it (the
+      two are identical: such a terminal used to ask about the lemma
+      itself, irrespective of voice, and the field remains);
     * a bit for each subject kind in table.subjects, set if the
       verb can have that kind of subject;
     * flags (_VF_*)."""
@@ -3155,24 +3183,20 @@ def _verb_profile(
         # only the last part is looked up
         verb = stofn.rsplit("-", maxsplit=1)[-1] if "-" in stofn else stofn
         matches_arguments = token_class.verb_matches_arguments
-        args_plain = 0
+        # Middle voice: the frames of the middle voice verb apply
+        frame_verb = token_class.mm_verb_stem(verb) if "MM" in form else verb
+        args = 0
         for i, c in enumerate(table.cases):
-            if matches_arguments(verb + c):
-                args_plain |= 1 << i
-        if "MM" in form:
-            # Middle voice: the frames of the middle voice verb apply
-            frame_verb = token_class.mm_verb_stem(verb)
-            args = 0
-            for i, c in enumerate(table.cases):
-                if matches_arguments(frame_verb + c):
-                    args |= 1 << i
-        else:
-            frame_verb = verb
-            args = args_plain
+            if matches_arguments(frame_verb + c):
+                args |= 1 << i
+        args_plain = args
         subject_matches = token_class.verb_subject_matches
+        # The 'lhþt' kind is only asked about past participles, for which
+        # subject_verb() returns the lemma itself
+        subj_verb = token_class.subject_verb(verb, form)
         subj = 0
         for i, s in enumerate(table.subjects):
-            if subject_matches(verb, s):
+            if subject_matches(subj_verb, s):
                 subj |= 1 << i
         flags = 0
         if token_class.verb_is_strictly_impersonal(verb, form):
@@ -3214,7 +3238,7 @@ def _word_token_flags(token: BIN_Token) -> int:
         fl = m.fl
         if fl in _NAME_FL:
             flags |= _TKF_NAME
-        elif fl in _PLACE_FL:
+        elif fl_in(fl, _PLACE_FL):
             flags |= _TKF_PLACE
     return flags
 

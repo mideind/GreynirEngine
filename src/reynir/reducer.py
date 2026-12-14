@@ -161,6 +161,7 @@ from .settings import (
     AdjectivePredicates,
 )
 from .verbframe import VerbFrame
+from .bindb import fl_in
 from .binparser import BIN_Token, BIN_Terminal
 
 
@@ -1263,7 +1264,9 @@ class Reducer:
                         # uppercase word that can be a person or entity name and
                         # would thus normally be matched with person or entity
                         # terminal
-                        if any(m.fl in _NAMED_ENTITY_FL for m in token.meanings):
+                        if any(
+                            fl_in(m.fl, _NAMED_ENTITY_FL) for m in token.meanings
+                        ):
                             # logging.info(
                             #     "Punishing connection of {0} with 'no' terminal"
                             #     .format(tokens[i].t1))

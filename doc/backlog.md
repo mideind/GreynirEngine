@@ -34,7 +34,9 @@ since that on fixed phrases and verb frames (both December 2026;
 trees of the sample change, nearly all for names that BÍN has gained,
 and two sentences stopped parsing, which both parse again (see
 *Names*). BinPackage 2.3.0 (4.4.0) changes no tree of the sample; with
-it, 4.4.0 has 298 unparsed (6.0%).
+it, 4.4.0 has 298 unparsed (6.0%), and 296 since the work on oblique
+subjects (December 2026): the gaps that work closed are rare in the
+sample and common in what greynir.is fails on (see below).
 Of the 404, 232 are gaps in the grammar or the
 vocabulary, each diagnosed with a minimal failing sentence and a
 minimal parsing one. By size: names (43, of which 26 parse since the
@@ -72,6 +74,144 @@ an object in front of the verb ("að málið sé í skoðun") is penalised
 is mostly convention ("hægt" in "er hægt að" is a subject in the gold
 standard), plus "sú sem hún er", where "hún" is the subject of a
 relative clause that lacks its predicate.
+
+### greynir.is as it counts
+
+December 2026. Two checks of the figures above against text that the
+work had not seen.
+
+A held-out sample of 5,000 sentences, drawn as the fixed one from
+articles of November and December 2026, has 371 unparsed (7.4%) with
+4.1.0 and 315 (6.3%) with master after the work on imperatives: 57
+gained and 1 lost, where the fixed sample gained 106. About half of the
+gain on the fixed sample is seen in new text. The held-out sample is for
+counting only; its failures are not to be diagnosed. It has 313
+unparsed since the work on oblique subjects.
+
+greynir.is counts every sentence that its scrapers produce, each
+article with the parser of the day. Its total (87.9% of 27.7 million
+sentences) is therefore mostly 3.5.7 and 3.8.0. With 4.4.0, the
+articles published from 2026-12-10 have 92.8% parsed (91.1% for those
+of the week before with 4.1.0) and the older articles that are being
+reparsed 90.5%. In a sample of 2,500 articles parsed there with 4.4.0
+(49,406 sentences), 6.9% of the sentences of new articles and 10.5% of
+those of the archive are unparsed. A tenth of all sentences do not end
+in a full stop or the like (headings, captions, credits, fixtures,
+embedded posts), and they fail 15% of the time in new articles and 30%
+in the archive; "View this post on Instagram" alone is 0.6% of the
+sentences of the archive.
+
+400 of the failures (200 of each kind) were diagnosed as those of the
+fixed sample were, each grammar gap with a minimal failing sentence and
+a minimal parsing one:
+
+| | new articles | archive |
+|---|---|---|
+| gaps in the grammar or the vocabulary | 124 | 80 |
+| fragments, headings, lists, weather | 55 | 33 |
+| embedded posts and site furniture | 10 | 39 |
+| errors in the text | 9 | 38 |
+| foreign text | 2 | 10 |
+
+So the gaps in the grammar are about 4.3 of the 6.9 points in new
+articles and 4.2 of the 10.5 in the archive; the rest of the difference
+between the two is material that is not sentences, which the scrapers
+of GreynirServer could leave out. The fixed sample has 2.9 points of
+gaps (145 of 5,000); it takes two sentences from each article, so long
+articles weigh less there, which may be part of the difference (not
+measured).
+
+The 204 gaps have about 190 different causes, and 92 of them fit no
+cluster of the first diagnosis. By size, with the clusters of that
+diagnosis where they apply:
+- Punctuation (16): a dash before an afterthought, a conjunct or a
+  relative clause ("Hann býr á Íslandi - í Reykjavík", five), a colon
+  before a list or a phrase that spells out the clause ("Hann býr á
+  einum stað: í Reykjavík", six), parentheses, a quote that is a
+  question or an infinitive before its attribution.
+- Verb frames (15): verbs without an object in recipes and headlines
+  ("Hitið þar til blandan þykknar", "Forritin blekkja", five), "koma
+  sér upp", "laða að", "gera viðvart", "detta í hug".
+- Verbs with an oblique subject or none (about 10, some of them among
+  the frames): "Honum mistókst verkið", "Honum mun bjóðast vinna" (the
+  infinitive after "munu"), "Mér leiddist þegar hann kom" (no adverbial
+  clause after such a verb), "Mjóu munaði", "Við hjálpum ef þarf",
+  "það sem þurfti".
+- Names (12): a name that is also a word form ("í Lundi", "til Eyja",
+  "við Sigga", "bíll Ágústs Jóhannssonar", "Kristi Noem").
+- Fixed phrases (9): "í sannleika sagt", "þökk sé", "inn á milli",
+  "einn síns liðs", "maður á mann".
+- "sem" phrases (8): "var lýst sem" (two), "Við sem þjóð" (two).
+- Agreement (8): a singular verb with a joined subject (three), two
+  titles joined before a name (three), "Stærsta aðgerðin eru styrkir".
+- Words and forms that BÍN lacks (8): "leyfisferla", "áhættusækni",
+  "umhverfismál" in the singular, "pása" as a verb.
+- Spoken language in quotes (8): a noun phrase joined with a clause
+  ("Mikil vonbrigði og ég skil ekki hvað gerðist", three), a phrase set
+  off in front ("Á Akranesi, það er vöxtur þar"), "að" left out ("Ég
+  held við höfum gert það ágætlega"), "þannig" for "þannig að".
+- Gapping (7), infinitives with an accusative subject (7), question
+  clauses (7), other coordination (6).
+- A pronoun with "sjálfur" or "allur" (5): "Hann sjálfur kom", "Henni
+  hefur sjálfri liðið illa", "Ég legg mig allan fram".
+Faults rather than gaps, found on the way: "að vera settur í bann" has
+no parse (the static phrases with "vera settur"), no finite form of
+"undrast" parses, "Dagný Heiðdal" is a masculine name in the dative,
+"hið sama" is no object, a sentence is not split after "plan B.".
+The agents that made the diagnosis all noted that short sentences often
+parse only through an absurd reading (a heading, "að" as a preposition,
+a participle as a noun): a sentence that parses is not thereby parsed
+right.
+
+The faults, the oblique subjects, the pronoun with "sjálfur" and the
+dash and the colon before a phrase are done (*Oblique subjects...*
+below); the sentence split after "plan B." is the tokenizer's. The
+minimal sentence of 27 of the 204 gaps parses now. The rest is as
+listed: verb frames, names, fixed phrases, "sem" phrases, agreement,
+gapping and the spoken language of quotes are the larger groups, each
+of many small causes.
+
+### What GreynirCorrect's annotations show
+
+December 2026. GreynirCorrect (commit 50b3974 of its branch
+`fix/false-alarms`, after 4.5.0) gives 1,067 annotations in the fixed
+sample, 87 of them from rules that read the tree (`P_...`); released
+4.5.0 gives 1,575 and 220. Each of the 87 was judged against its
+sentence and its tree: 21 are right, 17 arguable and 49 false. Of the
+66 that are not right, 38 have a wrong tree behind them (all false),
+16 come from the error rules of GreynirCorrect's grammar and 10 from
+its Python rules. 18 of the 38 trees are misreadings that only
+GreynirCorrect makes, as it matches impersonal verbs loosely ("líka"
+as a verb five times, "viðkomandi" as a participle five, "sem" as
+"semja"), and the fallback for a clause without a subject in
+`annotate_wrong_subject_case` gave five annotations, all false. The
+other 20 are gaps or misreadings of this grammar, and a list of tasks:
+- A noun phrase after a comma at the end, read as an apposition in
+  another case (three: "Um tólfta sigurinn var að ræða á tímabilinu,
+  þann þriðja í röð.").
+- A quoted noun phrase before a verb of saying (three: "„Frjáls
+  Palestína,“ hrópaði Macklemore." has the quote as the subject and
+  the speaker as the object). A rule for it (`Sagt → Nl_nf`) took the
+  subject of "segir" in nine sentences of the sample, as the grammar
+  does not see the quotation marks, and was dropped; the tokens would
+  have to carry the marks to the grammar.
+- "eða" as the noun "eð" inside parentheses (two: "meiri (eða betri)
+  tilþrif"); `eða no <<<< st` changes nothing, so the reading with
+  the conjunction is presumably missing inside the parentheses.
+- No parse: "Þeir eiga ekki annars kost.", "Eftirtektarverðast við
+  útlitið eru varir hans." (a predicate in front with a phrase),
+  "Mönnunum er lýst sem hetjum." ("lýsa e-m sem").
+- Single ones: "Dýrara en þegar hún sinnti þessu.", a clause with
+  "enda" and no verb, a list after a colon that must agree in number
+  with the verb (`Upptalning/tala`), "skrefi nær titlinum", "Er þetta
+  nýja skipulagið?", "Jón, einnig þekktur sem Donni, spilaði vel.",
+  "Þó var talið að hann ætti að vinna.", "Hann sem forseti hafi ekkert
+  gert.", "í grunninn sammála mörgu af því".
+With the work on oblique subjects, the annotations of the sample
+change in three places: one E001 less ("hann sjálfur"), a right
+`P_NT_Að/w` more ("þegar að", in a sentence whose tree is now right),
+and a false `Ý4Í` more on a "lýst" that already had a false
+`P_WRONG_OP_FORM`. GreynirCorrect's tests pass with this tree.
 
 ## Grammar and parse quality, by area
 
@@ -459,6 +599,144 @@ small grammar of their own beside that of other verb phrases):
 - "Svo er þetta alltaf presenterað, fyrirgefðu íslenskuna, ..." now
   has "svo" as the conjunction of a clause before the imperative.
 
+### Oblique subjects, verbs without a subject, "sjálfur", dash and colon
+
+December 2026, after 4.4.0; from the diagnosis of what greynir.is
+fails on (*greynir.is as it counts*).
+
+*Faults.* "að vera settur í bann" had no parse: the passive infinitive
+with "vera/verða" was missing from `NhSögnLo`. No finite form of
+"undrast" parsed: `verb_is_strictly_impersonal()` asked about "undra"
+for the middle voice as well. "Dagný Heiðdal" was the dative of a
+masculine "Dagnýr" (`[disallowed_names]`; "Guðnýr" too), and a name
+whose `fl` is "gæl,ism" was not seen as a name ("Siggi Jónsson" had
+no parse): an entry in several categories counts for each (`fl_in()`
+in `bindb.py`), but as a given name only where the word has no entry
+in the same case that is a name and nothing else (`_stems()`; "Eir"
+would otherwise be the masculine "hetja,ism" as well). "hið sama", "það sama" and "slíkt hið sama" are noun
+phrases (`NlGreinirLo`).
+
+*A dative subject with the middle voice.* "Honum tókst þetta" parsed
+through a rule for any middle-voice verb (`so_0_mm`), which named no
+object, and "Honum mun takast þetta", "Lögreglu bárust upplýsingar"
+and "Honum mistókst verkið" did not parse. Now the subject of a
+middle-voice form is looked up under the middle-voice verb
+(`BIN_Token.subject_verb()`, see `internals.md`), 50 such verbs are
+in `[verb_subjects]` of `Verbs.conf` ("takast", "berast", "bjóðast",
+"gefast", "reynast", "virðast"; BÍN marks 156 lemmas, the list has
+those that news text uses), and the frames with a nominative object
+are there ("mistakast |nf", "gefast |nf", "hugnast |nf"). In
+`SetningAukafall`:
+- an infinitive after an auxiliary ("Honum mun takast þetta", "Þá mun
+  honum takast það", "Mig mun vanta bók"), after "þurfa/eiga að" and
+  after "fara/kunna/byrja/hætta að" and "virðast" ("Mig fór að gruna
+  þetta", "Honum virðist líða vel": `HjSögnÓpNh`), with
+  `so_subj_nh` terminals;
+- a verb in the plural that agrees with a nominative object
+  ("Lögreglu bárust upplýsingar", "Þeim buðust góðir kostir":
+  `so_1_nf_mm_ft_p3`; "Honum þóttu þeir óþægilegir":
+  `so_ft_subj_þgf MiðmyndarBotnFt`); the general rule for the middle
+  voice is split by number, so that the plural needs a plural
+  nominative ("Þeim mun bjóðast að koma" read "Þeim mun" as a noun
+  phrase with the plural "bjóðast");
+- a genitive subject: "Skjálftans varð vart", "Í gær varð skjálftans
+  vart" (`VerðaVart`, `VartLo` is NP-PRD);
+- "muna" is in the list ("Mjóu munaði", "Þar munaði litlu að illa
+  færi"), with `litlu no <<< lo` in Prefs.conf.
+A clause after an impersonal verb that does not take it as an object
+("Því fer fjarri að ...") is `ÓpSkýringarsetning`, at -2 so that an
+object clause wins ("Mig grunar að ...").
+
+*No subject.* "ef þarf", "það sem þurfti", "eins og þarf", "þarf til"
+(`ÞurfaStakt`, -8) and the weather verbs ("ef rignir", "þegar
+kólnar": `VeðurSögn`) are clauses of a verb alone
+(`SögnÁnFrumlags`). "þarf" takes no adverb after it there: with one,
+"það sem þarf að gera strax" read "að" as an adverb and "gera" as the
+verb of the main clause.
+
+*Pronouns.* "hann sjálfur", "hana sjálfa", "honum sjálfum"
+(`NlStakPfn`), "mig allan" (`PfnTagl`).
+
+*Dash and colon.* A dash before a phrase that adds to the one before
+("Hann býr á Íslandi - í Reykjavík", "bíll hennar - og hans") and a
+colon before a prepositional phrase ("á einum stað: í Reykjavík");
+a noun phrase with a colon before a sentence ("Niðurstaða dómsins:
+Maðurinn var sýknaður", `NlForskeyti`, S-PREFIX). After the colon
+only a prepositional phrase is allowed: with any adverbial, 7 of the
+sentences that greynir.is failed on parsed through the first word of
+a quote ("svarar: „Já, einmitt"), and one tree of the sample went
+wrong.
+
+*On the way.* "nokkru síðar", "litlu eldri", "nokkru áður"
+(`MiðstigForskeyti`, `AlMiðstig`: "Nokkru síðar kom hann" had no
+parse, and "Hann kom nokkru síðar" a dative object); "nægja |þgf"
+("Þetta nægir mér"); `vel no <<< ao` ("Hann gerði þetta vel" had the
+noun "vel" in the object: 7 trees of the sample, all with that noun
+before); `leiðast lo <<< so`.
+
+Figures, before and after (bc84379 and the working tree):
+
+| | before | after |
+|---|---|---|
+| fixed sample of 5,000, unparsed | 298 | 296 |
+| held-out sample of 5,000, unparsed | 315 | 313 |
+| 4,343 sentences that greynir.is failed on, parsed | 120 | 216 |
+| development set, no parse (of 4,239) | 230 | 226 |
+| development set, labelled bracket F1 | 0.7481 | 0.7485 |
+
+77 trees of the fixed sample change: 34 in the name of a terminal
+only (`so_0_mm` to a terminal with a subject), 2 are gained, and
+about 40 change in structure. Of those, about 30 are right now where
+they were wrong (a dative subject with its object, the passive
+infinitive, "sjálfur", the dash, "vel"), about 10 move between two
+readings that are both wrong or both defensible ("þóst vera látin"
+has a participle now, an adjective before), and one is worse (below).
+PP attachment in the development set is unchanged (0.730). 2,000
+sentences with `GREYNIR_MATCHING_PARITY=1` have no mismatch. The 96
+sentences gained among those that greynir.is failed on are mostly
+"Umsögn um afkvæmi: ..." and the like (a noun phrase with a colon),
+"sjálfur", "sem þarf", the dash, "nokkru síðar" and the dative
+subjects.
+
+Tried and dropped:
+- A rule for any middle-voice infinitive after an auxiliary
+  (`so_0_nh_mm`, +12) read "lægð ... muni fjarlægjast" and "ESB muni
+  fallast á" with dative subjects: the verb must be a listed one.
+- A score on `HjSögnÓpNh` (+16) made "hvort Carrick eigi að verða
+  stjóri" and "Það þarf að greina ..." oblique: only the part with
+  "fara/kunna/byrja/hætta/virðast" has one (+8).
+- `so_1_nf_et_subj_þgf` without "op" matched "stúlkunni verði greiddar
+  bætur" ("verða" is in the list): the rules use `so_1_nf_mm`.
+- "endast |nf" and "vinnast |nf": a frame with `|nf` also opens
+  `so_1_nf` with any subject, and "myndi ekki endast til lengri tíma"
+  got "lengri tíma" as a nominative object.
+- `Sagt → Nl_nf` for a quoted noun phrase (above).
+
+Left:
+- "Við brugðumst fljótt við." has the first "Við" as an adverb and the
+  last as the subject (sentence 1810 of the sample; right before). The
+  old reading was right by accident: a junk reading with the noun
+  "við" as a dative subject put a noun terminal on the first token,
+  so both tokens got the bonus of Prefs.conf for the pronoun, and the
+  tie fell the right way. `_calc_terminal_scores()` gives the bonus
+  of a preference only to a token that has the worse reading
+  somewhere in the forest, so removing a junk reading can move a
+  score elsewhere; penalties of 1 and 2 on the verb-second order did
+  not help. A bonus that does not depend on the worse reading being
+  in the forest would be the root fix, and changes many scores.
+- "Nú mun þeim leiðast." ("Nú" as a noun), "Honum fór að líða betur"
+  (parses as before, through "fara" with an object clause), "Það
+  munaði litlu." ("Það" as the subject), "Litlu munaði að illa færi"
+  (the clause is a prepositional phrase), "Henni datt bókin í hug"
+  (the phrase hangs on the object), "Þeim finnst gaman að lesa".
+- "Vel gekk að ráða niðurlögum eldsins" (and with "Illa"): the object
+  leaves the infinitive, as "ganga" has a frame with a dative.
+- "ljós sólar litlu bjartara": "litlu" as a weak adjective after
+  "sólar".
+- Not done, as marginal: "Henni hefur sjálfri liðið illa", "Hún óttast
+  að vera sjálf sjúklingur", "ef með þarf", "Því meira sem ..., þeim
+  mun betur ...", a quoted fragment after a colon.
+
 ### PP attachment, what is left
 
 "til", "með", "eftir" and
@@ -581,6 +859,13 @@ text types.
 A "never wins in N sentences" census verdict is not
 proof of dead grammar — always re-probe a rule with the construction
 it actually targets before deleting (news-corpus frequency ≠ reachability).
+
+A sentence gained is not a sentence parsed right. Read a sample of the
+sentences that a new rule gains, and the trees that change where the
+rule was not meant to apply: the colon before any adverbial gained
+seven sentences through the first word of a quote, and a test that
+expects a sentence not to parse (`test_buffer_handover`) was the first
+to show it.
 
 ## Other open items
 

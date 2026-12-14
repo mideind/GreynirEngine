@@ -32,7 +32,7 @@
 
 """
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Container, Dict, List, Optional, Tuple
 from functools import lru_cache
 from sys import intern
 
@@ -45,6 +45,16 @@ from .settings import StaticPhrases
 
 # SHSnid tuple as seen by the Greynir compatibility layer
 ResultTuple = Tuple[str, List[BIN_Tuple]]
+
+
+def fl_in(fl: str, categories: Container[str]) -> bool:
+    """Return True if the category of a BÍN entry (its 'fl' field) is
+    one of the given categories. An entry that belongs to more than
+    one category has them all in the field, separated by commas:
+    'Siggi' is 'gæl,ism' and 'Njarðvík' is 'bær,þor,örn'."""
+    if fl in categories:
+        return True
+    return "," in fl and any(f in categories for f in fl.split(","))
 
 
 # Size of name cache for lookup_name_gender
@@ -165,7 +175,7 @@ class GreynirBin(GBin):
         m = self.meanings(w)  # Look up meanings
         if m:
             # Find all meanings that can be person names
-            nl = [x for x in m if x.fl in PERSON_NAME_FL]
+            nl = [x for x in m if fl_in(x.fl, PERSON_NAME_FL)]
             if nl:
                 # Find all meanings in the preferred case
                 prefc = [x for x in nl if x.beyging.lower().startswith(preferred_case)]
