@@ -154,7 +154,7 @@ struct MeaningRec {
    // for each case (accusative, dative, genitive) that its subject can be in.
    UINT nArgs;         // A bit for each combination of argument cases
                        // that the verb can take, in its voice
-   UINT nArgsPlain;    // The same, irrespective of voice
+   UINT nArgsPlain;    // The same, as subj terminals ask about it
    UINT nSubjects;     // A bit for each kind of subject that the verb can have
    UINT nVerbFlags;    // VF_* flags
 };

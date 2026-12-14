@@ -195,6 +195,15 @@ Forskeyti →
     | SérnafnEðaManneskja_nf ":"                    # Bjarni: ["Leikurinn var hræðilegur"]
     | SérnafnEðaManneskja_nf "-:em"                 # Bjarni - ["Leikurinn var hræðilegur"]
     | no ":"                                        # A: [Kaffið er gott í dag.]
+    | NlForskeyti ":"                               # Umsögn um afkvæmi: [Hún gefur góð afkvæmi.]
+
+# Nafnliður með forsetningarlið eða eignarfallslið sem yfirskrift á undan
+# tvípunkti: 'Umsögn um afkvæmi:', 'Niðurstaða dómsins:'
+NlForskeyti →
+    no_nf FsMeðFallstjórn
+    | no_nf Nl_ef
+
+$score(-4) NlForskeyti
 
 GreinarForskeyti →
     Greinarnúmer ":"
@@ -1625,10 +1634,54 @@ SetningAukafall →
     | AtvFs HjSögnLhNtFrumlag FsAtv? SoBreyting_lh_nt
 
     # Miðmynd sagna: Mér áskotnaðist, mér fyrirgefst, mér gremst, okkur finnst [öllum]...
-    | NlFrumlag_þgf/tala/kyn so_0_mm LoÞgf/tala/kyn? MiðmyndarBotn?
+    # (sögnin er í eintölu nema nefnifallsliður í fleirtölu fari á eftir:
+    # 'Mér sýnast kettirnir fallegir')
+    | NlFrumlag_þgf/tala/kyn so_0_mm_et_p3 LoÞgf/tala/kyn? MiðmyndarBotn?
+    | NlFrumlag_þgf/tala/kyn so_0_mm_ft_p3 LoÞgf/tala/kyn? MiðmyndarBotnFt
     
     # Nú áskotnaðist mér, nú fyrirgefst mér, ...
-    | AtvFs so_0_mm NlFrumlag_þgf/tala/kyn LoÞgf/tala/kyn? MiðmyndarBotn?
+    | AtvFs so_0_mm_et_p3 NlFrumlag_þgf/tala/kyn LoÞgf/tala/kyn? MiðmyndarBotn?
+    | AtvFs so_0_mm_ft_p3 NlFrumlag_þgf/tala/kyn LoÞgf/tala/kyn? MiðmyndarBotnFt
+
+    # Frumlag í aukafalli, hjálparsögn og ópersónuleg sögn í nafnhætti:
+    # 'Honum mun [ekki] líða vel', 'Mig mun langa [heim / að fara]'
+    | NlFrumlag/aukafall AðvörunKomma? HjSögnNh_et_p3 FsAtv? so_subj_nh/aukafall ÓpSagnarBotn?
+    # 'Honum mun [ekki] líka þetta', 'Mig mun vanta bók'
+    | NlFrumlag/aukafall AðvörunKomma? HjSögnNh_et_p3 FsAtv? SögnÓpNh/aukafall
+    # 'Honum ætti að líða betur', 'Honum fór að líða betur', 'Honum virðist líða vel'
+    | NlFrumlag/aukafall AðvörunKomma? HjSögnÓpNh so_subj_nh/aukafall ÓpSagnarBotn?
+    # 'Mig á eftir að vanta þetta', 'Henni fór að líka þetta'
+    | NlFrumlag/aukafall AðvörunKomma? HjSögnÓpNh SögnÓpNh/aukafall
+
+    # 'Nú mun honum [ekki] líða vel', 'Þá mun mig langa heim'
+    | AtvFs HjSögnNh_et_p3 NlFrumlag/aukafall FsAtv? so_subj_nh/aukafall ÓpSagnarBotn?
+    # 'Þá mun honum [ekki] líka þetta', 'Nú mun henni takast þetta'
+    | AtvFs HjSögnNh_et_p3 NlFrumlag/aukafall FsAtv? SögnÓpNh/aukafall
+
+    # 'Honum þóttu þeir óþægilegir': sögnin samræmist nefnifallsliðnum
+    | NlFrumlag_þgf AðvörunKomma? so_ft_subj_þgf MiðmyndarBotnFt
+
+    # Miðmyndarsögn með frumlagi í þágufalli og andlagi í nefnifalli, sem
+    # sögnin samræmist: 'Honum gafst tækifæri', 'Þeim buðust góðir kostir',
+    # 'Lögreglu bárust upplýsingar'
+    | NlFrumlag_þgf AðvörunKomma? so_1_nf_mm_et_p3 FsRunaEftirSögn?
+        NlBeintAndlag_nf_et_p3 SagnInnskotAtv?
+    | NlFrumlag_þgf AðvörunKomma? so_1_nf_mm_ft_p3 FsRunaEftirSögn?
+        NlBeintAndlag_nf_ft_p3 SagnInnskotAtv?
+
+    # 'Nú gafst honum tækifæri', 'Í gær buðust henni [loksins] góðir kostir'
+    | AtvFs so_1_nf_mm_et_p3 NlFrumlag_þgf FsAtv?
+        NlBeintAndlag_nf_et_p3 SagnInnskotAtv?
+    | AtvFs so_1_nf_mm_ft_p3 NlFrumlag_þgf FsAtv?
+        NlBeintAndlag_nf_ft_p3 SagnInnskotAtv?
+
+    # 'Þeim munu [ekki] bjóðast góðir kostir'
+    | NlFrumlag_þgf AðvörunKomma? HjSögnNh_ft_p3 FsAtv? so_1_nf_subj_nh_þgf
+        FsRunaEftirSögn? NlBeintAndlag_nf_ft_p3 SagnInnskotAtv?
+
+    # 'Þá munu þeim [ekki] bjóðast góðir kostir'
+    | AtvFs HjSögnNh_ft_p3 NlFrumlag_þgf FsAtv? so_1_nf_subj_nh_þgf
+        FsRunaEftirSögn? NlBeintAndlag_nf_ft_p3 SagnInnskotAtv?
 
     # Viðreisn hefur [ekki] borist/hlotnast/áskotnast [að þessu sinni] öflugur liðsauki [í dag]
     | NlFrumlag_þgf AðvörunKomma? HjSögnMM FsAtv? so_mm_sagnb FsRunaEftirSögn? NlBeintAndlag_nf/tala/pers AtvFsAuka?
@@ -1661,6 +1714,11 @@ SetningAukafall →
     # Þess skal [ekki] gætt (að fara varlega með sprengiefnið)
     # Nánari upplýsinga er [ekki] að vænta
     | NlFrumlag_ef SögnAukafallEf
+
+    # 'Skjálftans varð [ekki] vart [víða um land]', 'Hans hefur orðið vart'
+    | NlFrumlag_ef VerðaVart SagnInnskotAtv?
+    # 'Í gær varð skjálftans [ekki] vart [víða um land]'
+    | AtvFs VerðaVartÖfugt SagnInnskotAtv?
 
     # Þá ályktun má strax draga í dag (að Páll sé ekki með öllum mjalla)
     # Engan má skylda til að láta eign sína af hendi
@@ -1848,6 +1906,31 @@ SögnÓp/aukafall →
     # (Mig) þraut örendið
     Atviksliður? So_subj_op/fall/aukafall SögnÓpBotn/fall
 
+# '(Honum mun) líka þetta', '(Mig mun) vanta bók'
+SögnÓpNh/aukafall →
+    So_subj_nh/fall/aukafall SögnÓpBotn/fall
+
+# Hjálparsagnir sem taka nafnhátt ópersónulegrar sagnar og hafa
+# frumlag hennar, í aukafalli, fyrir framan sig
+HjSögnÓpNh →
+    HjSögnÞurfaEiga_et_p3 FsAtv? Nhm    # (Honum) ætti/þarf/á [eftir] að (líða betur)
+    | HjSögnÓpNhFara
+
+HjSögnÓpNhFara →
+    'fara:so'_gm_p3_et FsAtv? Nhm       # (Honum) fór [þá] að (líða betur)
+    | 'kunna:so'_gm_p3_et FsAtv? Nhm    # (Henni) kann [vel] að (leiðast)
+    | 'byrja:so'_gm_p3_et FsAtv? Nhm    # (Mig) byrjaði að (svima)
+    | 'hætta:so'_gm_p3_et FsAtv? Nhm    # (Honum) hætti að (líða illa)
+    | 'virða:so'_mm_p3_et FsAtv?        # (Honum) virðist [ekki] (líða vel)
+
+$tag(purge_verb) HjSögnÓpNh
+$tag(purge_verb) HjSögnÓpNhFara
+
+# Þessar sagnir eru líka sjálfar til með frumlagi í þágufalli ('honum fór
+# fram') og 'virðist' tekur nefnifallslið á undan nafnhætti ('mér virðist
+# hann fara'); hjálparsagnarlesturinn á að ráða þegar hann gengur upp
+$score(+8) HjSögnÓpNhFara
+
 SögnÓpBotn/fall →
     FsRunaEftirSögn? NlBeintAndlag/fall AtvFsAuka?
     | NhFylling  # Landinu bar [blátt áfram] að bjarga flóttamönnum í neyð
@@ -1884,6 +1967,37 @@ SögnAukafallÞgfBotn →
     # (Öllum hefur verið/skal/mun) skilað [í flýti] bílunum
     | so_2_þgf_þgf_sagnb FsRunaInnskot? NlBeintAndlag_þgf AtvFsAuka?
 
+# Skýringarsetning á eftir ópersónulegri sögn sem tekur hana ekki sem
+# andlag: '(Því fer) fjarri að lausnin sé fundin', '(Litlu munaði) að illa
+# færi'. Víkur fyrir andlagssetningu ('Mig grunar að hann komi').
+ÓpSkýringarsetning →
+    FsAtv? Skýringarsetning
+
+$score(-2) ÓpSkýringarsetning
+
+# 'þurfa' án nafnháttar: víkur ef nafnháttur fer á eftir
+# ('að þá þurfi að fjarlægja búnaðinn')
+ÞurfaStakt →
+    'þurfa:so'_gm_p3_et
+    | 'þurfa:so'_gm_p3_et "til:ao"  # (sá stuðningur sem) þarf til
+
+$score(-8) ÞurfaStakt
+
+# 'e-s verður vart': frumlagið er í eignarfalli
+VerðaVart →
+    'verða:so'_gm_p3_et FsAtv? VartLo
+    | HjSögn_et_p3 FsAtv? 'verða:so'_sagnb VartLo
+    | HjSögnNh_et_p3 FsAtv? 'verða:so'_nh VartLo
+
+VerðaVartÖfugt →
+    'verða:so'_gm_p3_et NlFrumlag_ef FsAtv? VartLo
+    | HjSögn_et_p3 NlFrumlag_ef FsAtv? 'verða:so'_sagnb VartLo
+
+VartLo → 'var:lo'_sb_nf_et_hk
+
+$score(+8) VerðaVart
+$score(+20) VerðaVartÖfugt
+
 SögnAukafallEf →
     HjSögnLhÞtSM_et_p3 FsAtv? SögnAukafallEfBotn
 
@@ -1912,6 +2026,8 @@ AukafallsBotn →
 
 ÓpSagnarBotn →
     FsAtv                             # (Mér líkaði) vel við Jón
+    | FsAtv? KommaAtvikssetning       # (Mig langaði) [heim] þegar hann kom
+    | ÓpSkýringarsetning              # (Því fer fjarri) að lausnin sé fundin
     | NhFylling                       # (Okkur langaði) gríðarlega að fara til útlanda strax
     | FsAtv? HjSögnVantaSkorta NlBeintAndlag_þf AtvFsAuka? # (Okkur þótti) [algjörlega] vanta broddinn í ræðuna
     | Nl_nf AtvFs? NhRuna FsAtv?              # (Okkur þótti) hún teygja lopann gríðarlega
@@ -1921,6 +2037,8 @@ MiðmyndarBotn →
     MiðmyndarBotnFlókinn
     # (Páli fyrirgefst) örugglega á morgun
     | FsAtv
+    # (Mér leiddist) [mjög] þegar hann kom
+    | FsAtv? KommaAtvikssetning
 
 MiðmyndarBotnFlókinn →
     # (Mér sýndist) kötturinn [ekki] lepja mjólkina og borða matinn í gær
@@ -1947,6 +2065,21 @@ $score(+14) MiðmyndarBotnFlókinn
 MiðmyndarBotnLo →
     Nl_nf/tala/pers/kyn AtvFs? HjSögnVera? LoTengtSögn_nf/tala/kyn FsAtv?
 
+# Á eftir miðmyndarsögn í fleirtölu með þágufallsfrumlagi:
+# nefnifallsliður í fleirtölu, sem sögnin samræmist
+MiðmyndarBotnFt →
+    # (Mér sýndust) kettirnir [ekki] lepja mjólkina
+    Nl_nf_ft/pers/kyn AtvFs? NhRuna FsAtv?
+    # (Mér finnast) kettirnir [ekki] [vera] fallegir
+    | MiðmyndarBotnLoFt
+
+$score(+14) MiðmyndarBotnFt
+
+MiðmyndarBotnLoFt →
+    Nl_nf_ft/pers/kyn AtvFs? HjSögnVera? LoTengtSögn_nf_ft/kyn FsAtv?
+
+$score(+24) MiðmyndarBotnLoFt
+
 $score(+24) MiðmyndarBotnLo # Gefa plús fyrir heildstætt samhengi lýsingarorðs
 
 # Setningar án frumlags (notaðar t.d. í tengisetningum eftir 'sem').
@@ -1961,6 +2094,21 @@ SetningÁnF/tala/pers/kyn →
 # Sértilvik fyrir falið 'það': 'kallað hafði verið eftir lækni'
 SetningÁnF_et_p3_hk →
     SetningSoÞað
+    # '(Við hjálpum ef) þarf', '(Við verðum heima ef) rignir [mikið]'
+    | VeðurSögn FsAtv?
+    | ÞurfaStakt
+
+# Sagnir sem standa án frumlags og án fyllingar: 'þurfa' með undanskildum
+# nafnhætti ('ef þarf', 'eins og þurfti') og veðursagnir
+SögnÁnFrumlags →
+    ÞurfaStakt
+    | VeðurSögn
+
+VeðurSögn →
+    'rigna:so'_gm_p3_et | 'snjóa:so'_gm_p3_et | 'hvessa:so'_gm_p3_et
+    | 'lygna:so'_gm_p3_et | 'kólna:so'_gm_p3_et | 'hlýna:so'_gm_p3_et
+    | 'birta:so'_gm_p3_et | 'dimma:so'_gm_p3_et | 'vora:so'_gm_p3_et
+    | 'hausta:so'_gm_p3_et | 'kvölda:so'_gm_p3_et
 
 EinSetningÁnF/tala/pers/kyn →
     Atviksliður? ÖfugurSagnliður/tala/pers/kyn
@@ -2012,6 +2160,7 @@ Sagnliður/tala/pers/kyn →
 
 SagnliðurÁnF →
     so_subj_gm_none NhFylling                               # (Í dag) þarf [sannarlega] (að vökva grasið)
+    | SögnÁnFrumlags                                        # (Í dag) rignir, (eins og) þarf
     | so_0_mm_p3_et NhFylling                               # (Í dag) dregst [sennilega] (að vökva grasið)
 
     | HjSögn_et_p3 FsAtv? so_subj_sagnb_none NhFylling      # (Í ár) hefur [í sumarhitanum] þurft (að vökva grasið)
@@ -2903,6 +3052,11 @@ So_subj_op_nf/aukafall → so_1_nf_subj_op/aukafall
 So_subj_op_þf/aukafall → so_1_þf_subj_op/aukafall
 So_subj_op_þgf/aukafall → so_1_þgf_subj_op/aukafall
 So_subj_op_ef/aukafall → so_1_ef_subj_op/aukafall
+
+So_subj_nh_nf/aukafall → so_1_nf_subj_nh/aukafall
+So_subj_nh_þf/aukafall → so_1_þf_subj_nh/aukafall
+So_subj_nh_þgf/aukafall → so_1_þgf_subj_nh/aukafall
+So_subj_nh_ef/aukafall → so_1_ef_subj_nh/aukafall
 
 $score(+4) So_subj_op/fall/aukafall
 
@@ -3902,6 +4056,8 @@ $tag(apply_particle_bonus) NhSögn
 
 NhSögnLo →
     HjSögnVeraVerða SögnErLoBotn/tala/kyn
+    # (Það er vont að) vera settur í bann / (Hún ætlar að) vera komin heim
+    | HjSögnVeraVerða LhÞt/tala/kyn
 
 $score(+24) NhSögnLo
 
@@ -4354,6 +4510,7 @@ NlStak_et_p1/fall/kyn →
 
 PfnTagl/fall/kyn →
     'sjálfur:fn'_et/fall/kyn
+    | 'allur:fn'_et/fall/kyn    # '(Ég legg) mig allan (fram)'
     | 'undirritaður:lo'_et/fall/kyn
     | 'persónulega:ao'
 
@@ -4434,6 +4591,8 @@ NlStakNema/tala/fall/kyn →
 # (sjá FsEftirPfn)
 NlStakPfn/tala/fall/kyn →
     Pfn/kyn/tala/fall to/tala/fall/kyn? 'persónulega:ao'? # 'þið tvær', 'hann einn', 'hán eitt'
+    # 'hann sjálfur', '(bréfið var) honum sjálfum (ætlað)', 'þeim sjálfum'
+    | Pfn/kyn/tala/fall 'sjálfur:fn'/tala/fall/kyn
 
 # Persónufornafn með lýsingarorði á eftir: þar á forsetningarliðurinn
 # við lýsingarorðið og fær engan frádrátt
@@ -4700,6 +4859,13 @@ NlStak_p3/tala/fall/kyn →
 
 NlGreinirLo/tala/fall/kyn →
     Greinir/tala/fall/kyn LoLiður/tala/fall/kyn
+    # '(þeir gerðu) hið sama', 'hinir sömu', '(hún sagði) það sama', 'sá sami'
+    | Greinir/tala/fall/kyn 'sami:fn'/tala/fall/kyn
+    | SáÞessi/fall/tala/kyn 'sami:fn'/tala/fall/kyn
+
+# '(þeir gerðu) slíkt hið sama'
+NlGreinirLo_et/fall/hk →
+    'slíkur:fn'_et_hk/fall Greinir_et/fall/hk 'sami:fn'_et/fall/hk
 
 # 'Fleiri/færri komu í veisluna en ég bjóst við'
 # 'Fleirum fannst kvikmyndin leiðinleg'
@@ -6271,6 +6437,7 @@ $score(+16) ÞarÁMeðal # Líta frekar á "þar á meðal" sem samtengingu en s
 KommaOgEða →
     ","? OgEða
     | "-:em" "eða:st"           # 'Ég tók tvö tonn af eldsneyti - eða tvö þúsund lítra'
+    | "-:em" "og:st"            # '(Þetta er bíll) hennar - og hans'
     | KommaOgEðaStrik
     | "," "ekki:ao"             # Við vildum gin, ekki viskí
     | "," "núna:ao" "síðast:ao" # Tóku á móti mörgum flóttamönnum, núna síðast þremur þúsundum
@@ -6808,6 +6975,8 @@ LoEðaFs/fall/tala/kyn →
 MiðstigForskeyti →
     'munur:kk'_þgf_et           # mun meira
     | 'mikill:lo'_sb_hk_þgf_et  # miklu meira  !!! Ath: skrýtið að þurfa að marka sem þgf
+    | 'lítill:lo'_sb_hk_þgf_et  # litlu síðar, litlu betri
+    | 'nokkur:fn'_et_þgf_hk     # nokkru síðar, nokkru eldri
     | Sinnum                    # x sinnum hraðar
     | 'tvisvar_sinnum:ao'
     | 'þrisvar_sinnum:ao'
@@ -7271,9 +7440,17 @@ AtviksliðurOg →
 FsAtv →
     # (Ég samþykkti þetta), en með semingi þó [,]
     Samanburðarmerki? En? FsAtvRuna FsAtvFramhald* ","?
+    # '(Þau halda erindi): í skólum og víðar'
+    | ":" FsMeðFallstjórn FsAtvRuna? FsAtvFramhald*
 
 FsAtvFramhald →
     KommaOgEðaEn EinFsAtv FsAtvRuna?
+    # Nánari skýring á eftir þankastriki eða tvípunkti:
+    # '(Hann býr á Íslandi) - í Reykjavík', '(á einum stað): í Reykjavík'
+    | "-:em" EinFsAtv FsAtvRuna?
+    # Á eftir tvípunkti aðeins forsetningarliður: stakt atviksorð þar er
+    # oftast upphaf tilvitnunar ('sagði við mig: Já, ...')
+    | ":" FsMeðFallstjórn FsAtvRuna?
 
 FsAtvRuna →
     EinFsAtv+
@@ -7607,6 +7784,8 @@ $score(+10) HliðViðHlið
 
 AlMiðstig →
     MiðstigForskeyti? ao_mst EnSamanb_nf? # (Gunnar ók) [mun/miklu] hraðar [en Jón gat ímyndað sér]
+    | 'nokkur:fn'_et_þgf_hk "áður:ao"       # nokkru áður
+    | 'lítill:lo'_sb_hk_þgf_et "áður:ao"    # litlu áður
 
 $score(-3) AlMiðstig
 

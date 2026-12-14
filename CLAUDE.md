@@ -252,6 +252,10 @@ The public API is defined by the exports in `src/reynir/__init__.py`.
   of gaps behind them.
 - Sentences that parse wrongly — the gold standard, the largest kinds of
   difference, "á" as a verb.
+- greynir.is as it counts — the held-out sample, the rate in
+  production and what its failures are, a diagnosis of 400 of them.
+- What GreynirCorrect's annotations show — the tree-based annotations
+  of the sample judged, and the gaps of this grammar behind them.
 
 *Grammar and parse quality, by area*
 
@@ -265,6 +269,8 @@ The public API is defined by the exports in `src/reynir/__init__.py`.
   `Prefs.conf`, `ÞáAtv`, ambiguous phrases, reciprocals, clefts.
 - "til stuðnings sjúklingum" and the prepositions of passive participles.
 - Imperatives — "vinsamlegast", a clause in front, "endurræsa".
+- Oblique subjects, verbs without a subject, "sjálfur", dash and
+  colon — the middle voice as a verb of its own in `[verb_subjects]`.
 - PP attachment, what is left.
 - The noun/preposition table — the audit of `NounPrepositions.conf`.
 - Coverage clusters; Relative clauses; Question clauses; Reflexive

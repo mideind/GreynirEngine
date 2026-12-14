@@ -117,6 +117,18 @@ in GreynirCorrect (`Fast_Parser._native_token_class()`); the hooks are
 consulted when the matching data of a token is created
 (`_verb_profile()`), so they must be pure functions of their arguments.
 
+The subject of a verb in the middle voice is that of the middle-voice
+verb: `BIN_Token.subject_verb()` gives the name under which a form is
+looked up in `[verb_subjects]` of `Verbs.conf` ("takast" for a
+middle-voice form of "taka", but the lemma itself for a past
+participle), and both `verb_matches()` and `_verb_profile()` use it,
+so the native tables follow without a change to the C++ code. BÍN
+marks the impersonal finite forms (`OP-ÞGF-MM-...`) but not the
+infinitive or the supine, so "Honum mun takast þetta" rests on the
+list in `Verbs.conf` alone. A terminal with a subject and an argument
+(`so_1_nf_subj_op_þgf`) takes its frame from the middle-voice verb as
+well ("takast |nf").
+
 ## Threads
 
 Parses run concurrently in threads: the core always did (cffi releases

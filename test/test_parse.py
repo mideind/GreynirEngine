@@ -5623,3 +5623,212 @@ def test_adjective_predicates_pragmas() -> None:
     assert "prófaður" not in AdjectivePredicates.ARGUMENTS
     assert "prófaður" not in AdjectivePredicates.SCORES
     assert "prófaður" not in AdjectivePredicates.ERROR_PREPOSITIONS
+
+
+def _flat(r: Greynir, text: str) -> str:
+    s = r.parse_single(text)
+    assert s is not None and s.tree is not None, text
+    return s.tree.flat
+
+
+def test_oblique_subjects(r: Greynir) -> None:
+    """A subject in an oblique case: with a verb in the middle voice
+    ('Honum tókst þetta'), after an auxiliary ('Honum mun takast þetta'),
+    in the genitive ('Skjálftans varð vart') and with 'muna'"""
+    for sent, phrase in (
+        (
+            "Honum tókst þetta vel.",
+            "NP-SUBJ pfn_kk_et_þgf /NP-SUBJ VP VP so_1_nf_subj_op_þgf /VP "
+            "NP-OBJ fn_et_nf_hk /NP-OBJ ADVP ao /ADVP",
+        ),
+        # The verb agrees with a nominative object in the plural
+        (
+            "Lögreglu bárust upplýsingar um málið.",
+            "NP-SUBJ no_et_þgf_kvk /NP-SUBJ VP so_1_nf_mm_ft_p3 /VP "
+            "NP-OBJ no_ft_nf_kvk",
+        ),
+        (
+            "Þeim buðust góðir kostir.",
+            "NP-SUBJ pfn_kk_ft_þgf /NP-SUBJ VP so_1_nf_mm_ft_p3 /VP "
+            "NP-OBJ lo_nf_ft_kk no_ft_nf_kk /NP-OBJ",
+        ),
+        (
+            "Honum þóttu þeir óþægilegir.",
+            "NP-SUBJ pfn_kk_et_þgf /NP-SUBJ VP so_ft_subj_þgf /VP "
+            "NP pfn_kk_ft_nf /NP NP-PRD lo_sb_nf_ft_kk /NP-PRD",
+        ),
+        # After an auxiliary verb: the infinitive decides the case
+        (
+            "Honum mun takast þetta.",
+            "NP-SUBJ pfn_kk_et_þgf /NP-SUBJ VP-AUX so_et_p3 /VP-AUX "
+            "VP so_1_nf_subj_nh_þgf /VP NP-OBJ fn_et_nf_hk /NP-OBJ",
+        ),
+        (
+            # 'Þeim mun' is not a noun phrase here
+            "Þeim mun bjóðast að koma.",
+            "NP-SUBJ pfn_kk_ft_þgf /NP-SUBJ VP-AUX so_et_p3 /VP-AUX "
+            "VP so_1_nf_subj_nh_þgf /VP IP-INF-OBJ",
+        ),
+        (
+            "Honum virðist líða vel.",
+            "NP-SUBJ pfn_kk_et_þgf /NP-SUBJ VP so_mm_p3_et /VP "
+            "VP so_subj_nh_þgf /VP ADVP ao /ADVP",
+        ),
+        (
+            "Mig fór að gruna þetta.",
+            "NP-SUBJ pfn_et_þf /NP-SUBJ VP so_gm_p3_et /VP TO nhm /TO "
+            "VP so_1_nf_subj_nh_þf /VP",
+        ),
+        # A subject in the genitive
+        (
+            "Skjálftans varð vart víða.",
+            "NP-SUBJ no_et_ef_kk /NP-SUBJ VP so_gm_p3_et /VP "
+            "NP-PRD lo_sb_nf_et_hk /NP-PRD ADVP ao /ADVP",
+        ),
+        (
+            "Í gær varð skjálftans vart víða um land.",
+            "VP so_gm_p3_et /VP NP-SUBJ no_et_ef_kk /NP-SUBJ "
+            "NP-PRD lo_sb_nf_et_hk /NP-PRD",
+        ),
+        # 'muna' with the difference as a dative subject
+        ("Mjóu munaði.", "NP-SUBJ lo_sb_et_þgf_hk /NP-SUBJ VP so_subj_op_þgf /VP"),
+        (
+            "Þar munaði litlu að illa færi.",
+            "NP-SUBJ lo_sb_et_þgf_hk /NP-SUBJ CP-THT-OBJ C st /C IP",
+        ),
+        # Verbs that are not oblique-subject verbs are as before
+        (
+            "Hann undrast þetta.",
+            "NP-SUBJ pfn_kk_et_nf /NP-SUBJ VP VP so_1_þf_et_p3 /VP "
+            "NP-OBJ fn_et_þf_hk /NP-OBJ",
+        ),
+        (
+            "Hann virðist glaður.",
+            "NP-SUBJ pfn_kk_et_nf /NP-SUBJ VP VP so_mm_et_p3 /VP "
+            "NP-PRD lo_sb_nf_et_kk /NP-PRD",
+        ),
+        (
+            "Bréfið barst honum í gær.",
+            "NP-SUBJ no_et_nf_hk /NP-SUBJ VP VP so_1_þgf_et_p3 /VP "
+            "NP-OBJ pfn_kk_et_þgf /NP-OBJ",
+        ),
+        (
+            "Þetta nægir mér.",
+            "NP-SUBJ fn_et_nf_hk /NP-SUBJ VP VP so_1_þgf_et_p3 /VP "
+            "NP-OBJ pfn_et_þgf /NP-OBJ",
+        ),
+        (
+            "Hann þarf að fara.",
+            "NP-SUBJ pfn_kk_et_nf /NP-SUBJ VP VP so_1_þf_et_p3 /VP IP-INF-OBJ",
+        ),
+    ):
+        assert phrase in _flat(r, sent), sent
+
+
+def test_clause_without_subject(r: Greynir) -> None:
+    """'ef þarf', 'þegar rignir': a clause of a verb alone"""
+    for sent, phrase in (
+        (
+            "Við hjálpum ef þarf.",
+            "CP-ADV-COND C st /C IP VP so_gm_p3_et /VP /IP /CP-ADV-COND",
+        ),
+        (
+            "Við komum ef rignir.",
+            "CP-ADV-COND C st /C IP VP so_gm_p3_et /VP /IP /CP-ADV-COND",
+        ),
+        # With an infinitive, 'þurfa' is an ordinary verb
+        (
+            "Þetta er það sem þarf að gera strax.",
+            "CP-REL C stt /C IP VP VP so_1_þf_et_p3 /VP IP-INF-OBJ TO nhm /TO",
+        ),
+    ):
+        assert phrase in _flat(r, sent), sent
+    for sent in (
+        "Hann gerði það sem þurfti.",
+        "Hann hjálpar eins og þarf.",
+        "Þegar kólnar fara fuglarnir.",
+    ):
+        _flat(r, sent)
+
+
+def test_pronoun_with_sjalfur(r: Greynir) -> None:
+    """'hann sjálfur', 'hana sjálfa', 'mig allan'"""
+    for sent, phrase in (
+        ("Hann sjálfur kom.", "NP-SUBJ pfn_kk_et_nf fn_et_nf_kk /NP-SUBJ"),
+        (
+            "Ég talaði við hana sjálfa.",
+            "PP P fs_þf /P NP pfn_kvk_et_þf fn_et_þf_kvk /NP /PP",
+        ),
+        (
+            "Ég legg mig allan fram.",
+            "NP-OBJ pfn_et_þf fn_et_þf_kk /NP-OBJ ADVP ao /ADVP",
+        ),
+    ):
+        assert phrase in _flat(r, sent), sent
+    _flat(r, "Bréfið var honum sjálfum ætlað.")
+
+
+def test_dash_and_colon_before_phrase(r: Greynir) -> None:
+    """A dash or a colon before a prepositional phrase that adds to the
+    one before it, and a noun phrase with a colon before a sentence"""
+    for sent, phrase in (
+        (
+            "Hann býr á Íslandi - í Reykjavík.",
+            "PP P fs_þgf /P NP no_et_þgf_hk /NP /PP p "
+            "PP P fs_þgf /P NP no_et_þgf_kvk /NP /PP /VP",
+        ),
+        (
+            "Þetta gerðist á einum stað: í Reykjavík.",
+            "NP fn_et_þgf_kk no_et_þgf_kk /NP /PP p "
+            "PP P fs_þgf /P NP no_et_þgf_kvk /NP /PP /VP",
+        ),
+        (
+            "Niðurstaða dómsins: Maðurinn var sýknaður.",
+            "S-PREFIX no_et_nf_kvk NP-POSS no_et_ef_kk /NP-POSS p /S-PREFIX "
+            "S-MAIN IP NP-SUBJ no_et_nf_kk /NP-SUBJ",
+        ),
+    ):
+        assert phrase in _flat(r, sent), sent
+    _flat(r, "Þetta er bíll hennar - og hans.")
+
+
+def test_passive_infinitive_and_small_gaps(r: Greynir) -> None:
+    """'að vera settur í bann', 'slíkt hið sama', 'Dagný' with a family
+    name, 'nokkru síðar'"""
+    for sent, phrase in (
+        (
+            "Hann óttast að vera settur í bann.",
+            "IP-INF TO nhm /TO VP VP so_nh /VP VP so_lhþt_sb_nf_et_kk /VP "
+            "PP P fs_þf /P NP no_et_þf_hk /NP /PP /VP /IP-INF",
+        ),
+        (
+            "Hann gerði slíkt hið sama.",
+            "NP-OBJ fn_et_hk_þf gr_et_þf_hk fn_et_þf_hk /NP-OBJ",
+        ),
+        (
+            "Dagný Heiðdal kom í gær.",
+            "NP-SUBJ person_nf_kvk person_nf_kvk /NP-SUBJ",
+        ),
+        # The difference before a comparative or 'áður'
+        (
+            "Nokkru síðar kom hann.",
+            "IP ADVP fn_et_þgf_hk ao_mst /ADVP VP VP so_0_et_p3 /VP "
+            "NP-SUBJ pfn_kk_et_nf /NP-SUBJ",
+        ),
+        (
+            "Hann er litlu eldri en ég.",
+            "VP-AUX so_et_p3 /VP-AUX NP-PRD lo_sb_hk_þgf_et lo_mst_nf_et_kk",
+        ),
+        ("Hann kom nokkru áður.", "VP so_0_et_p3 /VP ADVP fn_et_þgf_hk ao /ADVP"),
+        # 'vel' is an adverb, not the noun
+        (
+            "Hann gerði þetta vel.",
+            "NP-OBJ fn_et_þf_hk /NP-OBJ ADVP ao /ADVP",
+        ),
+        # A dative object stays one
+        (
+            "Hann breytti litlu.",
+            "VP so_1_þgf_et_p3 /VP NP-OBJ lo_sb_et_þgf_hk /NP-OBJ",
+        ),
+    ):
+        assert phrase in _flat(r, sent), sent
